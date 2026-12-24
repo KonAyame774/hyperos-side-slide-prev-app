@@ -1,0 +1,101 @@
+**English** | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md)
+
+# HyperOS Side Slide Prev App
+
+[![Latest Release](https://img.shields.io/github/v/release/KonAyame774/hyperos-side-slide-prev-app)](https://github.com/KonAyame774/hyperos-side-slide-prev-app/releases/latest) [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+
+A **Zygisk Next HyOS Runtime** module for the **HyperOS 4 Rust/Flutter launcher (`com.miui.home`)** that adds a **"Switch to previous app"** option to the **Side-slide and hold** (`側滑停頓叫出功能`) settings menu and switches back to the previous standard app on edge-swipe-and-hold.
+
+## Features
+
+- Adds `QuickSwitchLastApp` directly into **System Navigation → Full screen gestures → Shortcuts → Side-slide and hold** (`Settings.Global.SideSlideHold`).
+- Automatically localizes the menu entry label:
+  - Traditional Chinese (`zh-Hant` / `TW` / `HK` / `MO`): `返回上個應用程式`
+  - Simplified Chinese (`zh`): `返回上一个应用`
+  - Other locales: `Switch to previous app`
+- Reuses HyperOS's native `IntentBall` edge-hold gesture path without waking XiaoAi.
+- Triggers crisp haptic feedback upon hold detection and blocks the Back gesture.
+- Switches to the previous standard app task upon finger release (`ACTION_UP`), skipping PiP and Freeform windows.
+- Does not switch when the gesture is cancelled (`ACTION_CANCEL`).
+
+## How It Works
+
+Because HyperOS 4's `com.miui.home` is forked from `/system_ext/bin/hyos_spawner` (`usap64`, independent of ART/JNI), standard `zygisk/` modules are not injected into it. This module uses Zygisk Next's native **HyOS Runtime API** (`zn_modules.txt` + `ZygiskNextHyosModule`):
+
+1. **Scoped injection**: `zn_modules.txt` loads `libside_slide_prev_app.so` exclusively into `/system_ext/bin/hyos_spawner`, and `onAppSpecialized` filters for `process_name == "com.miui.home"`.
+2. **Update-safe symbol resolution**:
+   - Hooks `dlopen` / `android_dlopen_ext` on `hyos_spawner`, `libhyper_os_flutter.so`, and `libhyper_os_sys.dylib.so`.
+   - Resolves internal Rust functions (`load_app_config`, `read_from_settings`, `start_voice_service`, `IntentBallPauseDetector::reset`) dynamically from `.gnu_debugdata` — falling back to reading and decompressing the embedded ELF inside `base.apk` using `/system/lib64/liblzma.so` (7-Zip `XzUnpacker_*`). No hardcoded offsets or crate hashes.
+3. **Settings menu injection**:
+   - Inline-hooks `nav_app_config_load_helper::load_app_config` when querying `com.miui.securitycenter` (`SecurityCenterGlobalDock`) and widens `target_entity_types` with `|QuickSwitchLastApp`.
+   - PLT-hooks `AXMLParser_*` inside `libapp_launcher.so` to synthesize an `<entity>` entry for `QuickSwitchLastApp` (`triggerType="SideSlideHold"`, `regionType="all"`).
+   - PLT-hooks `Resources_get_identifier*` and `Resources_get_text*` on both `libapp_launcher.so` and `libresources_frb.so` to supply the localized label.
+4. **Gesture hijack & task switching**:
+   - Inline-hooks `SideSlideHoldAction::read_from_settings` (while observing `settings_global_get_string` via PLT hook) so `QuickSwitchLastApp` emulates `IntentBall` without breaking the Settings checkmark.
+   - Inline-hooks `intent_ball_helper::start_voice_service` to suppress XiaoAi, fire `HapticFeedback_perform_ext_haptic_feedback` using a safe heap `Arc<Runtime>` pointer captured from `content_resolver_new`, and schedule switching on a detached worker thread (`25ms` delay to avoid deadlocking `IntentBallHelper`'s mutex).
+   - Calls `Task_get_tasks`, `Task_get_recent_tasks`, and `Scene_start_activity_from_recents` to switch to the previous standard task (properly releasing `RVec<Unique<T>>` via its destructor vtable).
+
+## Compatibility
+
+### Root Managers
+
+Requires **Zygisk Next v1.5.2+** with `ZN_RUNTIME_HYOS` (API v1) and `ZygiskNextModule` (API v4):
+
+| Root Manager | Status | Notes |
+| --- | --- | --- |
+| **KernelSU / KernelSU Next** | Supported | With Zygisk Next installed |
+| **APatch** | Supported | With Zygisk Next installed |
+| **Magisk (v20.4+)** | Supported | **Turn off built-in Zygisk** and install Zygisk Next |
+| Magisk built-in Zygisk / other Zygisk forks | Unsupported | Must support `zn_modules.txt` and `ZN_RUNTIME_HYOS` |
+
+LSPosed is **not** required.
+
+### Systems & Devices
+
+| Item | Requirement |
+| --- | --- |
+| ROM / Runtime | HyperOS 4 with Rust Runtime (`/system_ext/bin/hyos_spawner`) and Rust launcher (`libapp_launcher.so`) |
+| Architecture | `arm64-v8a` (linked with `-z max-page-size=16384` for 4KB & 16KB page kernels) |
+| Config Anchor | Requires `com.miui.securitycenter` `entity_config.xml` containing `SecurityCenterGlobalDock` |
+| Tested On | `peridot`, Android 17, `OS4.0.5.0.XNPCNXM`, KernelSU + Zygisk Next `1.5.2` |
+| Coexistence | Fully compatible with `fix_predictive_back` (no overlapping inline hooks) |
+| Unsupported | HyperOS 1 / 2 / 3 (Java/ART launcher), non-HyperOS ROMs, `armeabi-v7a`, `x86_64` |
+
+## Installation
+
+1. Ensure **Zygisk Next v1.5.2+** is installed and active (if on Magisk, disable built-in Zygisk).
+2. Download `hyperos-side-slide-prev-app-v*.zip` from [Releases](https://github.com/KonAyame774/hyperos-side-slide-prev-app/releases/latest).
+3. Flash the ZIP in KernelSU, APatch, or Magisk app (recovery flashing is not supported).
+4. **Reboot** the device (`hyos_spawner` loads `zn_modules.txt` modules during startup).
+5. Open **System Navigation → Full screen gestures → Shortcuts → Side-slide and hold** and select **Switch to previous app** (`返回上個應用程式`).
+
+## Verification
+
+Check that Zygisk Next injected the module into `hyos_spawner`:
+
+```sh
+/data/adb/modules/zygisksu/bin/znctl dump-zn -sa | grep -A 3 hyperos_side_slide_prev_app
+```
+
+Check runtime logs:
+
+```sh
+logcat -s SideSlidePrevApp
+```
+
+## Building from Source
+
+```sh
+# On Termux (with clang, lld, ndk-sysroot, python) or Linux/macOS with ANDROID_NDK_HOME set
+python3 build.py
+```
+
+Outputs are written to `dist/hyperos-side-slide-prev-app-v*.zip` and `dist/SHA256SUMS.txt`. When built on Termux, `build.py` invokes `ld.lld` directly so the resulting `.so` only depends on `liblog.so`, `libdl.so`, and `libc.so` with zero `DT_RUNPATH`.
+
+## Credits
+
+- [Dr-TSNG/ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext) (`zygisk_next_api.h` & HyOS Runtime API)
+
+## License
+
+Licensed under the [GNU General Public License v3.0](LICENSE).

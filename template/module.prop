@@ -1,0 +1,7 @@
+id=hyperos_side_slide_prev_app
+name=HyperOS Side Slide Prev App
+version=v1.0
+versionCode=100
+author=KonAyame774
+description=Adds a "Switch to previous app" option to HyperOS 4 SideSlideHold gesture settings and switches to the previous app on edge-swipe-and-hold via Zygisk Next HyOS Runtime.
+updateJson=https://raw.githubusercontent.com/KonAyame774/hyperos-side-slide-prev-app/main/update.json

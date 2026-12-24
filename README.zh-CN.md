@@ -1,0 +1,100 @@
+[English](README.md) | [繁體中文](README.zh-TW.md) | **简体中文**
+
+# HyperOS 侧滑停顿返回上一个应用
+
+[![Latest Release](https://img.shields.io/github/v/release/KonAyame774/hyperos-side-slide-prev-app)](https://github.com/KonAyame774/hyperos-side-slide-prev-app/releases/latest) [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+
+专为 **HyperOS 4 Rust/Flutter 桌面（`com.miui.home`）** 打造的 **Zygisk Next HyOS Runtime** 模块，可在 **侧滑停顿呼出功能** 菜单中加入 **“返回上一个应用”** 选项，侧滑停顿并松手后即可切换回上一个应用。
+
+## 功能特性
+
+- 直接在 **系统导航方式 → 全面屏手势 → 快捷功能 → 侧滑停顿呼出功能**（`Settings.Global.SideSlideHold`）添加 `QuickSwitchLastApp` 选项。
+- 随系统语言自动显示名称：
+  - 繁体中文（`zh-Hant` / `TW` / `HK` / `MO`）：`返回上個應用程式`
+  - 简体中文（`zh`）：`返回上一个应用`
+  - 其他语言：`Switch to previous app`
+- 复用原生 `IntentBall`（超级小爱灵感球）手势路径，**不会唤醒超级小爱**。
+- 停顿触发时提供震动反馈，并阻断原本的返回手势。
+- 松手（`ACTION_UP`）后切换回上一个标准应用（跳过 PiP / Freeform 窗口）。
+- 若手势取消（`ACTION_CANCEL`），不会误切换应用。
+
+## 工作原理
+
+由于 HyperOS 4 的 `com.miui.home` 由 `/system_ext/bin/hyos_spawner` 启动（独立于 ART/JNI），传统 `zygisk/` 模块不会注入。本模块采用 Zygisk Next 原生 **HyOS Runtime API**（`zn_modules.txt` + `ZygiskNextHyosModule`）：
+
+1. **精准注入**：通过 `zn_modules.txt` 仅注入 `/system_ext/bin/hyos_spawner`，并在 `onAppSpecialized` 过滤 `process_name == "com.miui.home"`。
+2. **更新安全的符号解析**：
+   - 在 `hyos_spawner`、`libhyper_os_flutter.so` 与 `libhyper_os_sys.dylib.so` PLT 挂钩 `dlopen` / `android_dlopen_ext`。
+   - 通过 `.gnu_debugdata` 动态匹配内部 Rust 函数（`load_app_config`、`read_from_settings`、`start_voice_service`、`IntentBallPauseDetector::reset`），支持直接以系统 `/system/lib64/liblzma.so`（7-Zip `XzUnpacker_*`）解压 `base.apk` 内嵌 `libapp_launcher.so`，不硬编码偏移地址或 crate hash。
+3. **设置菜单注入**：
+   - 在 `nav_app_config_load_helper::load_app_config` 查询 `com.miui.securitycenter`（`SecurityCenterGlobalDock`）时，扩展目标列表加入 `|QuickSwitchLastApp`。
+   - 在 `libapp_launcher.so` PLT 挂钩 `AXMLParser_*` 动态插入合成 `<entity>` 节点（`triggerType="SideSlideHold"`、`regionType="all"`）。
+   - 在 `libapp_launcher.so` 与 `libresources_frb.so` PLT 挂钩 `Resources_get_identifier*` / `Resources_get_text*` 提供多语言标题。
+4. **手势拦截与切换**：
+   - 挂钩 `SideSlideHoldAction::read_from_settings`（配合 `settings_global_get_string` PLT 观察），使 `QuickSwitchLastApp` 模拟 `IntentBall` 行为且不影响设置页勾选状态。
+   - 挂钩 `intent_ball_helper::start_voice_service` 阻止小爱启动，通过自 `content_resolver_new` 安全保存的堆上 `Arc<Runtime>` 指针触发 `HapticFeedback_perform_ext_haptic_feedback` 震动反馈，并在独立后台线程延迟 `25ms` 后调用 `Task_get_tasks`、`Task_get_recent_tasks` 与 `Scene_start_activity_from_recents` 完成切换（避免 `IntentBallHelper` mutex 死锁，并正确由 vtable 单次释放 `RVec<Unique<T>>`）。
+
+## 兼容性
+
+### Root 管理器
+
+需安装 **Zygisk Next v1.5.2+**（支持 `ZN_RUNTIME_HYOS` API v1 与 `ZygiskNextModule` API v4）：
+
+| Root 管理器 | 状态 | 备注 |
+| --- | --- | --- |
+| **KernelSU / KernelSU Next** | 支持 | 需搭配 Zygisk Next |
+| **APatch** | 支持 | 需搭配 Zygisk Next |
+| **Magisk（v20.4+）** | 支持 | **需关闭内置 Zygisk** 并改用 Zygisk Next |
+| Magisk 内置 Zygisk / 其他分支 | 不支持 | 需支持 `zn_modules.txt` 与 `ZN_RUNTIME_HYOS` |
+
+**不需要** LSPosed。
+
+### 系统与设备
+
+| 项目 | 需求 |
+| --- | --- |
+| 系统版本 | 仅限 HyperOS 4 且含 Rust Runtime（`/system_ext/bin/hyos_spawner`）与 Rust 桌面（`libapp_launcher.so`） |
+| 架构 | `arm64-v8a`（已设置 `-z max-page-size=16384`，兼容 4KB 与 16KB 页大小内核） |
+| 设置挂载点 | 需 `com.miui.securitycenter` 的 `entity_config.xml` 内含 `SecurityCenterGlobalDock` |
+| 实测环境 | `peridot`、Android 17、`OS4.0.5.0.XNPCNXM`、KernelSU + Zygisk Next `1.5.2` |
+| 共存性 | 与 `fix_predictive_back` 完全兼容（无重叠的 inline hook） |
+| 不适用 | HyperOS 1 / 2 / 3（Java 桌面）、其他品牌 ROM、`armeabi-v7a`、`x86_64` |
+
+## 安装方式
+
+1. 确认已安装并启用 **Zygisk Next v1.5.2+**（Magisk 用户请关闭内置 Zygisk）。
+2. 前往 [Releases](https://github.com/KonAyame774/hyperos-side-slide-prev-app/releases/latest) 下载 `hyperos-side-slide-prev-app-v*.zip`。
+3. 在 KernelSU、APatch 或 Magisk App 中刷入（不支持 Recovery 刷入）。
+4. **重启手机**（`hyos_spawner` 会在开机时加载 `zn_modules.txt` 模块）。
+5. 前往 **系统导航方式 → 全面屏手势 → 快捷功能 → 侧滑停顿呼出功能**，选择 **返回上一个应用**。
+
+## 验证命令
+
+确认 Zygisk Next 已注入模块至 `hyos_spawner`：
+
+```sh
+/data/adb/modules/zygisksu/bin/znctl dump-zn -sa | grep -A 3 hyperos_side_slide_prev_app
+```
+
+查看运行日志：
+
+```sh
+logcat -s SideSlidePrevApp
+```
+
+## 从源码构建
+
+```sh
+# 可在 Termux（需 clang、lld、ndk-sysroot、python）或设置 ANDROID_NDK_HOME 的 Linux/macOS 环境构建
+python3 build.py
+```
+
+构建产物位于 `dist/hyperos-side-slide-prev-app-v*.zip` 与 `dist/SHA256SUMS.txt`。在 Termux 构建时会直接调用 `ld.lld`，确保 `.so` 仅依赖 `liblog.so`、`libdl.so`、`libc.so` 且无 `DT_RUNPATH`。
+
+## 致谢
+
+- [Dr-TSNG/ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext)（`zygisk_next_api.h` 与 HyOS Runtime API）
+
+## 许可证
+
+基于 [GNU General Public License v3.0](LICENSE) 许可。
