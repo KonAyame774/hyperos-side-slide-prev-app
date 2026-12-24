@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.0
+
+### English
+- Added MIUI 10-style rounded squircle preview of the previous app's icon inside the expanded black back-gesture teardrop bubble during edge-swipe-and-hold, with smooth crossfade/pop-in animation, an 8-entry LRU bitmap cache, and pull-back-to-cancel gesture.
+- Added full icon loading pipeline supporting MIUI themed icons (`miui_mod_icons`), `TaskDescription` in-memory icons, raster PNG/WebP/JPEG, `<adaptive-icon>`, nested `<inset>` / `<scale>` / `<bitmap>` / `<shape>` / `<layer-list>` / `<selector>` / `<color>`, pure-C binary AXML parsing and offscreen `<vector>` / `<shape>` rasterization via `RustCanvas_init_raster` + `Path_*` (zero `libm.so` dependency), and split-APK fallback via `SafeOwnedAssetManager` + `Resources_with_configuration` (plus `roundIconRes` and color-state-list fallbacks).
+- Added inline hook persistence using `mlock()` plus rate-limited self-healing triggered from immortal `rw-p` GOT PLT hooks so Xiaomi UMMS `madvise(MADV_DONTNEED)` cannot wipe the injected option or gesture hooks.
+- Fixed `XmlBlock -> XmlBlock_get_xml_parser -> AXMLParser` handling and the `AXMLParser_get_attribute_resource_value` signature.
+
+### 繁體中文
+- 新增 MIUI 10 風格的上個應用圓角矩形（squircle）圖示預覽，側滑停頓時於展開的黑色返回手勢氣泡內顯示，搭配平滑淡入/彈出動畫、8 筆 LRU 點陣圖快取與回拉取消（pull-back-to-cancel）手勢。
+- 新增完整圖示載入管線：支援 MIUI 主題圖示（`miui_mod_icons`）、`TaskDescription` 記憶體圖示、點陣 PNG/WebP/JPEG、`<adaptive-icon>`、巢狀 `<inset>` / `<scale>` / `<bitmap>` / `<shape>` / `<layer-list>` / `<selector>` / `<color>`、純 C 二進位 AXML 解析與透過 `RustCanvas_init_raster` + `Path_*` 離屏渲染 `<vector>` / `<shape>`（零 `libm.so` 依賴），以及 split APK 回退（`SafeOwnedAssetManager` + `Resources_with_configuration`、`roundIconRes` 與 `ColorStateList` 回退）。
+- 新增 inline hook 持久化保護：以 `mlock()` 鎖定補丁程式碼頁，並由常駐 `rw-p` GOT PLT hook 進行限速自癒，防止小米 UMMS `madvise(MADV_DONTNEED)` 抹除已注入的選項與手勢掛鉤。
+- 修正 `XmlBlock -> XmlBlock_get_xml_parser -> AXMLParser` 流程與 `AXMLParser_get_attribute_resource_value` 函式簽名。
+
+### 简体中文
+- 新增 MIUI 10 风格的上个应用圆角矩形（squircle）图标预览，侧滑停顿时在展开的黑色返回手势气泡内显示，配合平滑淡入/弹出动画、8 项 LRU 位图缓存与回拉取消（pull-back-to-cancel）手势。
+- 新增完整图标加载管线：支持 MIUI 主题图标（`miui_mod_icons`）、`TaskDescription` 内存图标、位图 PNG/WebP/JPEG、`<adaptive-icon>`、嵌套 `<inset>` / `<scale>` / `<bitmap>` / `<shape>` / `<layer-list>` / `<selector>` / `<color>`、纯 C 二进制 AXML 解析与通过 `RustCanvas_init_raster` + `Path_*` 离屏渲染 `<vector>` / `<shape>`（零 `libm.so` 依赖），以及 split APK 回退（`SafeOwnedAssetManager` + `Resources_with_configuration`、`roundIconRes` 与 `ColorStateList` 回退）。
+- 新增 inline hook 持久化保护：以 `mlock()` 锁定补丁代码页，并由常驻 `rw-p` GOT PLT hook 进行限速自愈，防止小米 UMMS `madvise(MADV_DONTNEED)` 抹除已注入的选项与手势挂钩。
+- 修复 `XmlBlock -> XmlBlock_get_xml_parser -> AXMLParser` 流程与 `AXMLParser_get_attribute_resource_value` 函数签名。
+
 ## v1.0
 
 ### English
