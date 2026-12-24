@@ -6,6 +6,10 @@
 
 专为 **HyperOS 4 Rust/Flutter 桌面（`com.miui.home`）** 打造的 **Zygisk Next HyOS Runtime** 模块，可在 **侧滑停顿呼出功能** 菜单中加入 **“返回上一个应用”** 选项，侧滑停顿并松手后即可切换回上一个应用。
 
+<p align="center">
+  <img src="assets/demo-mockup.gif" width="420" alt="侧滑停顿返回上一个应用示意动画" />
+</p>
+
 ## 功能特性
 
 - 直接在 **系统导航方式 → 全面屏手势 → 快捷功能 → 侧滑停顿呼出功能**（`Settings.Global.SideSlideHold`）添加 `QuickSwitchLastApp` 选项。

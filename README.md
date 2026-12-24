@@ -6,6 +6,10 @@
 
 A **Zygisk Next HyOS Runtime** module for the **HyperOS 4 Rust/Flutter launcher (`com.miui.home`)** that adds a **"Switch to previous app"** option to the **Side-slide and hold** (`側滑停頓叫出功能`) settings menu and switches back to the previous standard app on edge-swipe-and-hold.
 
+<p align="center">
+  <img src="assets/demo-mockup.gif" width="420" alt="Side-slide and hold to switch to previous app demo" />
+</p>
+
 ## Features
 
 - Adds `QuickSwitchLastApp` directly into **System Navigation → Full screen gestures → Shortcuts → Side-slide and hold** (`Settings.Global.SideSlideHold`).
