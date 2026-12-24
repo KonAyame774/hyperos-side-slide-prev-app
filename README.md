@@ -16,7 +16,10 @@ A **Zygisk Next HyOS Runtime** module for the **HyperOS 4 Rust/Flutter launcher 
 - Reuses HyperOS's native `IntentBall` edge-hold gesture path without waking XiaoAi.
 - Triggers crisp haptic feedback upon hold detection and blocks the Back gesture.
 - Switches to the previous standard app task upon finger release (`ACTION_UP`), skipping PiP and Freeform windows.
-- Does not switch when the gesture is cancelled (`ACTION_CANCEL`).
+- Does not switch when the gesture is cancelled (`ACTION_CANCEL`) or pulled back toward the screen edge (pull-back-to-cancel).
+- Displays a MIUI 10-style rounded squircle preview of the previous app's icon inside the expanded back-gesture teardrop bubble during hold, with smooth crossfade/pop-in animation and an 8-entry LRU bitmap cache.
+  - Full icon loading pipeline supporting MIUI themed icons (`miui_mod_icons`), `TaskDescription` in-memory icons, raster PNG/WebP/JPEG, `<adaptive-icon>`, nested `<inset>`/`<scale>`/`<bitmap>`/`<shape>`/`<layer-list>`/`<selector>`/`<color>`, pure `<vector>` XMLs (rasterized offscreen via `RustCanvas_init_raster` + `Path_*`), and split APKs (`SafeOwnedAssetManager` + `Resources_with_configuration`).
+- Protects inline hooks with `mlock()` plus rate-limited GOT-triggered self-healing so Xiaomi UMMS `madvise(MADV_DONTNEED)` cannot silently wipe the injected menu option or gesture hooks.
 
 ## How It Works
 
@@ -25,7 +28,7 @@ Because HyperOS 4's `com.miui.home` is forked from `/system_ext/bin/hyos_spawner
 1. **Scoped injection**: `zn_modules.txt` loads `libside_slide_prev_app.so` exclusively into `/system_ext/bin/hyos_spawner`, and `onAppSpecialized` filters for `process_name == "com.miui.home"`.
 2. **Update-safe symbol resolution**:
    - Hooks `dlopen` / `android_dlopen_ext` on `hyos_spawner`, `libhyper_os_flutter.so`, and `libhyper_os_sys.dylib.so`.
-   - Resolves internal Rust functions (`load_app_config`, `read_from_settings`, `start_voice_service`, `IntentBallPauseDetector::reset`) dynamically from `.gnu_debugdata` — falling back to reading and decompressing the embedded ELF inside `base.apk` using `/system/lib64/liblzma.so` (7-Zip `XzUnpacker_*`). No hardcoded offsets or crate hashes.
+   - Resolves internal Rust functions (`load_app_config`, `read_from_settings`, `start_voice_service`, `IntentBallPauseDetector::reset`, `on_swipe_start`, `on_swipe_process`, `calculate_positions`, `PathArrowProxy::draw`, `BitmapArrowProxy::draw`, `get_resources`) dynamically from `.gnu_debugdata` — falling back to reading and decompressing the embedded ELF inside `base.apk` using `/system/lib64/liblzma.so` (7-Zip `XzUnpacker_*`). No hardcoded offsets or crate hashes.
 3. **Settings menu injection**:
    - Inline-hooks `nav_app_config_load_helper::load_app_config` when querying `com.miui.securitycenter` (`SecurityCenterGlobalDock`) and widens `target_entity_types` with `|QuickSwitchLastApp`.
    - PLT-hooks `AXMLParser_*` inside `libapp_launcher.so` to synthesize an `<entity>` entry for `QuickSwitchLastApp` (`triggerType="SideSlideHold"`, `regionType="all"`).
@@ -34,6 +37,10 @@ Because HyperOS 4's `com.miui.home` is forked from `/system_ext/bin/hyos_spawner
    - Inline-hooks `SideSlideHoldAction::read_from_settings` (while observing `settings_global_get_string` via PLT hook) so `QuickSwitchLastApp` emulates `IntentBall` without breaking the Settings checkmark.
    - Inline-hooks `intent_ball_helper::start_voice_service` to suppress XiaoAi, fire `HapticFeedback_perform_ext_haptic_feedback` using a safe heap `Arc<Runtime>` pointer captured from `content_resolver_new`, and schedule switching on a detached worker thread (`25ms` delay to avoid deadlocking `IntentBallHelper`'s mutex).
    - Calls `Task_get_tasks`, `Task_get_recent_tasks`, and `Scene_start_activity_from_recents` to switch to the previous standard task (properly releasing `RVec<Unique<T>>` via its destructor vtable).
+5. **Teardrop icon preview & hook persistence**:
+   - Inline-hooks `GestureInputBackHelper::on_swipe_start`, `GestureInputBackHelper::on_swipe_process`, `GestureBackArrowView::calculate_positions`, `PathArrowProxy::draw`, and `BitmapArrowProxy::draw` to preload the previous app's icon on a worker thread, expand the teardrop bubble during hold, support pull-back-to-cancel, and render the squircle icon (or colored `⇄` fallback).
+   - Resolves package icons via `get_resources` (plus `SafeOwnedAssetManager` + `Resources_with_configuration` fallback for split APKs), parsing binary AXML directly in pure C and rasterizing `<vector>` / `<shape>` drawables offscreen with `RustCanvas_init_raster` + `Path_*` (zero `libm.so` dependency).
+   - Locks every inline-hooked page with `mlock()` and performs rate-limited self-healing from immortal `rw-p` GOT PLT hooks if `madvise(MADV_DONTNEED)` ever reverts patched pages.
 
 ## Compatibility
 

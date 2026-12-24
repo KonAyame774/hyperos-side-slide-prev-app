@@ -16,7 +16,10 @@
 - 複用原生 `IntentBall`（超級小愛靈感球）手勢路徑，**不會喚醒超級小愛**。
 - 停頓觸發時給予震動回饋，並阻擋原本的返回手勢。
 - 放開手指（`ACTION_UP`）後切換回上一個標準應用程式（略過 PiP / Freeform 視窗）。
-- 若手勢取消（`ACTION_CANCEL`），不會誤切換應用程式。
+- 若手勢取消（`ACTION_CANCEL`）或往螢幕邊緣回拉（pull-back-to-cancel），不會誤切換應用程式。
+- 停頓時於展開的黑色返回手勢氣泡內顯示 MIUI 10 風格的上個應用圓角矩形（squircle）圖示預覽，搭配平滑淡入/彈出動畫與 8 筆 LRU 點陣圖快取。
+  - 完整圖示載入管線：支援 MIUI 主題圖示（`miui_mod_icons`）、`TaskDescription` 記憶體圖示、點陣 PNG/WebP/JPEG、`<adaptive-icon>`、巢狀 `<inset>`/`<scale>`/`<bitmap>`/`<shape>`/`<layer-list>`/`<selector>`/`<color>`、純 `<vector>` 向量 XML（透過 `RustCanvas_init_raster` + `Path_*` 離屏繪製）以及 split APK（`SafeOwnedAssetManager` + `Resources_with_configuration`）。
+- 透過 `mlock()` 鎖定 inline hook 頁面，並搭配由 GOT PLT hook 觸發的限速自癒機制，防止小米 UMMS `madvise(MADV_DONTNEED)` 抹除已注入的選項與手勢掛鉤。
 
 ## 運作原理
 
@@ -25,7 +28,7 @@
 1. **精準注入**：透過 `zn_modules.txt` 僅注入 `/system_ext/bin/hyos_spawner`，並於 `onAppSpecialized` 篩選 `process_name == "com.miui.home"`。
 2. **更新安全的符號解析**：
    - 在 `hyos_spawner`、`libhyper_os_flutter.so` 與 `libhyper_os_sys.dylib.so` PLT 掛鉤 `dlopen` / `android_dlopen_ext`。
-   - 透過 `.gnu_debugdata` 動態比對內部 Rust 函式（`load_app_config`、`read_from_settings`、`start_voice_service`、`IntentBallPauseDetector::reset`），支援直接以系統 `/system/lib64/liblzma.so`（7-Zip `XzUnpacker_*`）解壓 `base.apk` 內嵌 `libapp_launcher.so`，不寫死偏移位址或 crate hash。
+   - 透過 `.gnu_debugdata` 動態比對內部 Rust 函式（`load_app_config`、`read_from_settings`、`start_voice_service`、`IntentBallPauseDetector::reset`、`on_swipe_start`、`on_swipe_process`、`calculate_positions`、`PathArrowProxy::draw`、`BitmapArrowProxy::draw`、`get_resources`），支援直接以系統 `/system/lib64/liblzma.so`（7-Zip `XzUnpacker_*`）解壓 `base.apk` 內嵌 `libapp_launcher.so`，不寫死偏移位址或 crate hash。
 3. **設定選單注入**：
    - 在 `nav_app_config_load_helper::load_app_config` 查詢 `com.miui.securitycenter`（`SecurityCenterGlobalDock`）時，將目標列表擴充加入 `|QuickSwitchLastApp`。
    - 在 `libapp_launcher.so` PLT 掛鉤 `AXMLParser_*` 動態插入合成 `<entity>` 節點（`triggerType="SideSlideHold"`、`regionType="all"`）。
@@ -33,6 +36,10 @@
 4. **手勢攔截與切換**：
    - 掛鉤 `SideSlideHoldAction::read_from_settings`（搭配 `settings_global_get_string` PLT 觀察），使 `QuickSwitchLastApp` 模擬 `IntentBall` 行為且不影響設定頁勾選狀態。
    - 掛鉤 `intent_ball_helper::start_voice_service` 阻擋小愛啟動，透過自 `content_resolver_new` 安全保存的堆上 `Arc<Runtime>` 指標觸發 `HapticFeedback_perform_ext_haptic_feedback` 震動回饋，並於獨立背景執行緒延遲 `25ms` 後呼叫 `Task_get_tasks`、`Task_get_recent_tasks` 與 `Scene_start_activity_from_recents` 完成切換（避免 `IntentBallHelper` mutex 死鎖，且正確由 vtable 單次釋放 `RVec<Unique<T>>`）。
+5. **返回氣泡圖示預覽與 Hook 持久化**：
+   - Inline 掛鉤 `GestureInputBackHelper::on_swipe_start`、`on_swipe_process`、`GestureBackArrowView::calculate_positions`、`PathArrowProxy::draw` 與 `BitmapArrowProxy::draw`，於背景執行緒預載上個應用圖示、停頓時展開氣泡、支援回拉取消，並繪製 squircle 圖示（或帶背景色 `⇄` 回退圖示）。
+   - 透過 `get_resources` 讀取應用資源（split APK 自動以 `SafeOwnedAssetManager` + `Resources_with_configuration` 回退重試），以純 C 直接解析二進位 AXML 並呼叫 `RustCanvas_init_raster` + `Path_*` 離屏渲染 `<vector>` / `<shape>`（零 `libm.so` 依賴）。
+   - 以 `mlock()` 鎖住所有 inline hook 所在的程式碼頁，並從常駐的 `rw-p` GOT PLT hook 進行限速檢查與自動修復，防止 `madvise(MADV_DONTNEED)` 還原補丁。
 
 ## 相容性
 
