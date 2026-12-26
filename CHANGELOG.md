@@ -1,5 +1,28 @@
 # Changelog
 
+## v2.1
+
+### English
+- **[Experimental / Untested]** Added capability-gate bypass for HyperOS 4 Rust launcher devices whose **XiaoAi (`com.miui.voiceassist`)** or **Security Center (`com.miui.securitycenter`)** versions lack the native `<meta-data>` flags (`ShortcutKeyWakeUpVersion >= 5` / `support_slide_side_hold == 1`) and therefore hide the **Side-slide and hold** settings entry.
+  - PLT-hooks `Bundle_get_i32` and `Bundle_contains_key` in `libapp_launcher.so` so both the Flutter settings page and Rust `side_slide_hold_capability` unlock the **Side-slide and hold** menu.
+  - Adds automatic fallback AXML injection via `com.miui.home`'s own `res/xml/entity_config.xml` when older `com.miui.securitycenter` APKs do not contain `entity_config.xml`.
+  - Adds a safety guard in `SideSlideHoldAction::read_from_settings` that clamps stale `SecurityCenterGlobalDock` / `VoiceAssistantIntentBall` defaults to `None` whenever the corresponding app was bypassed, preventing unintended invocation of unsupported native features.
+  - **Note**: This bypass & fallback path has only been verified statically and via unit tests — it has **not** yet been live-tested on a device with older XiaoAi / Security Center. Updating XiaoAi (`8.2.65+`) and Security Center (`13.6.5+`) remains the most reliable option if you encounter issues.
+
+### 繁體中文
+- **【實驗性功能／未經實機測試】** 新增 `SideSlideHoldCapability` 門檻繞過與回退注入機制，針對已搭載澎湃 OS 4 Rust 桌面、但因 **超級小愛（`com.miui.voiceassist`）** 或 **手機管家（`com.miui.securitycenter`）** 版本較舊而缺少 `<meta-data>` 旗標（`ShortcutKeyWakeUpVersion >= 5` / `support_slide_side_hold == 1`）導致設定頁隱藏「側滑停頓叫出功能」的機型：
+  - 於 `libapp_launcher.so` PLT 掛鉤 `Bundle_get_i32` 與 `Bundle_contains_key`，同步解鎖 Flutter 設定頁與 Rust 端的 `side_slide_hold_capability` 檢查。
+  - 若舊版手機管家缺少 `entity_config.xml`，自動改由 `com.miui.home` 內建的 `res/xml/entity_config.xml` 執行 `QuickSwitchLastApp` 回退注入。
+  - 於 `SideSlideHoldAction::read_from_settings` 加入安全防呆：若某個系統 App 是經由繞過解鎖的舊版，在未改選「返回上個應用程式」前會將殘留預設值壓為 `None`，避免誤觸發舊版 App 不支援的原生功能。
+  - **注意**：此繞過與回退機制目前僅完成靜態分析與單元測試，**尚未於舊版超級小愛／手機管家環境進行實機驗證**；若遇到異常，建議直接將超級小愛更新至 `8.2.65+`、手機管家更新至 `13.6.5+`。
+
+### 简体中文
+- **【实验性功能／未经实机测试】** 新增 `SideSlideHoldCapability` 门槛绕过与回退注入机制，针对已搭载澎湃 OS 4 Rust 桌面、但因 **超级小爱（`com.miui.voiceassist`）** 或 **手机管家（`com.miui.securitycenter`）** 版本较旧而缺少 `<meta-data>` 标志（`ShortcutKeyWakeUpVersion >= 5` / `support_slide_side_hold == 1`）导致设置页隐藏“侧滑停顿呼出功能”的机型：
+  - 在 `libapp_launcher.so` PLT 挂钩 `Bundle_get_i32` 与 `Bundle_contains_key`，同步解锁 Flutter 设置页与 Rust 端的 `side_slide_hold_capability` 检查。
+  - 若旧版手机管家缺少 `entity_config.xml`，自动改由 `com.miui.home` 内置的 `res/xml/entity_config.xml` 执行 `QuickSwitchLastApp` 回退注入。
+  - 在 `SideSlideHoldAction::read_from_settings` 加入安全防呆：若对应系统 App 是经由绕过解锁的旧版，在未改选“返回上一个应用”前会将残留默认值压为 `None`，避免误触发旧版 App 不支持的原生功能。
+  - **注意**：此绕过与回退机制目前仅完成静态分析与单元测试，**尚未在旧版超级小爱／手机管家环境下进行实机验证**；若遇到异常，建议直接将超级小爱更新至 `8.2.65+`、手机管家更新至 `13.6.5+`。
+
 ## v2.0
 
 ### English

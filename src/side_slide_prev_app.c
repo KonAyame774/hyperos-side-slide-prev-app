@@ -25,9 +25,13 @@
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
 
 #define TARGET_PROCESS "com.miui.home"
+#define HOME_PKG "com.miui.home"
 #define ENTITY_TYPE_PREV_APP "QuickSwitchLastApp"
 #define SECURITY_CENTER_PKG "com.miui.securitycenter"
 #define SECURITY_CENTER_DOCK_ENTITY "SecurityCenterGlobalDock"
+#define META_KEY_SUPPORT_SIDE_SLIDE "support_slide_side_hold"
+#define META_KEY_WAKEUP_VERSION "ShortcutKeyWakeUpVersion"
+#define MIN_SIDE_SLIDE_WAKEUP_VERSION 5
 #define SYNTHETIC_TITLE_KEY "navigation_shortcut_side_slide_hold_switch_last_app"
 #define SYNTHETIC_RES_ID 0x7f7e9001u
 
@@ -373,6 +377,8 @@ typedef void *(*fn_content_resolver_new_t)(void *runtime_ctx);
 typedef struct RResRStr (*fn_settings_global_get_string_t)(void *cr,
                                                            const char *key,
                                                            size_t key_len);
+typedef uint64_t (*fn_Bundle_get_i32_t)(void *bundle, const char *key_ptr, size_t key_len);
+typedef uint8_t (*fn_Bundle_contains_key_t)(void *bundle, const char *key_ptr, size_t key_len);
 typedef uint8_t (*fn_read_from_settings_t)(void);
 typedef uint8_t (*fn_start_voice_service_t)(const char *func_ptr,
                                             size_t func_len,
@@ -542,6 +548,10 @@ static _Atomic(void *) g_runtime_arc = NULL;
 static _Atomic(bool) g_quick_switch_mode = false;
 static _Atomic(bool) g_pending_switch = false;
 static _Atomic(int64_t) g_pause_ts_ms = 0;
+static _Atomic(bool) g_cap_bypassed_sc = false;
+static _Atomic(bool) g_cap_bypassed_xiaoai = false;
+static _Atomic(bool) g_logged_bypass_sc = false;
+static _Atomic(bool) g_logged_bypass_xiaoai = false;
 
 /* TLS state for Settings UI AXML injection */
 static __thread bool t_axml_inject_enabled = false;
@@ -562,6 +572,8 @@ static fn_AXMLParser_get_attr_str_t orig_AXMLParser_get_attribute_name = NULL;
 static fn_AXMLParser_get_attr_str_t orig_AXMLParser_get_attribute_value = NULL;
 static fn_content_resolver_new_t orig_content_resolver_new = NULL;
 static fn_settings_global_get_string_t orig_settings_global_get_string = NULL;
+static fn_Bundle_get_i32_t orig_Bundle_get_i32 = NULL;
+static fn_Bundle_contains_key_t orig_Bundle_contains_key = NULL;
 static fn_read_from_settings_t orig_read_from_settings = NULL;
 static fn_start_voice_service_t orig_start_voice_service = NULL;
 static fn_pause_reset_t orig_pause_reset = NULL;
@@ -4671,6 +4683,42 @@ static void my_load_app_config(void *sret,
             orig_load_app_config(sret, pkg, &new_target);
 
             LOGI("injection finished (final axml_state=%d)", t_axml_state);
+
+            if (t_axml_state == AXML_STATE_PASSTHROUGH && sret != NULL) {
+                const struct RustString *out_vec = (const struct RustString *)sret;
+                if (out_vec->cap == 0 && out_vec->len == 0) {
+                    size_t fp_len = strlen(HOME_PKG);
+                    size_t ft_len = strlen(ENTITY_TYPE_PREV_APP);
+                    uint8_t *fp_buf = (uint8_t *)malloc(fp_len);
+                    uint8_t *ft_buf = (uint8_t *)malloc(ft_len);
+                    if (fp_buf != NULL && ft_buf != NULL) {
+                        memcpy(fp_buf, HOME_PKG, fp_len);
+                        memcpy(ft_buf, ENTITY_TYPE_PREV_APP, ft_len);
+                        struct RustString fb_pkg = {
+                            .cap = fp_len,
+                            .ptr = fp_buf,
+                            .len = fp_len,
+                        };
+                        struct RustString fb_target = {
+                            .cap = ft_len,
+                            .ptr = ft_buf,
+                            .len = ft_len,
+                        };
+                        t_axml_inject_enabled = true;
+                        t_axml_state = AXML_STATE_PASSTHROUGH;
+                        t_axml_parser = NULL;
+                        LOGI("%s entity_config unavailable; fallback injecting %s via %s",
+                             SECURITY_CENTER_PKG, ENTITY_TYPE_PREV_APP, HOME_PKG);
+                        orig_load_app_config(sret, &fb_pkg, &fb_target);
+                        LOGI("fallback injection finished (final axml_state=%d)", t_axml_state);
+                    } else {
+                        free(fp_buf);
+                        free(ft_buf);
+                        LOGW("malloc failed for fallback load_app_config");
+                    }
+                }
+            }
+
             t_axml_inject_enabled = prev_enabled;
             t_axml_state = prev_state;
             t_axml_parser = prev_parser;
@@ -4680,6 +4728,56 @@ static void my_load_app_config(void *sret,
     }
 
     orig_load_app_config(sret, pkg, target_entities);
+}
+
+/* ---------------- SideSlideHold Capability Gate Bypass Hooks ---------------- */
+
+static uint64_t my_Bundle_get_i32(void *bundle, const char *key_ptr, size_t key_len) {
+    uint64_t res = orig_Bundle_get_i32(bundle, key_ptr, key_len);
+    if (key_ptr == NULL) {
+        return res;
+    }
+    if (key_len == (sizeof(META_KEY_SUPPORT_SIDE_SLIDE) - 1) &&
+        memcmp(key_ptr, META_KEY_SUPPORT_SIDE_SLIDE, sizeof(META_KEY_SUPPORT_SIDE_SLIDE) - 1) == 0) {
+        bool is_some = ((res & 1u) == 0u);
+        int32_t val = (int32_t)(res >> 32);
+        if (!is_some || val != 1) {
+            atomic_store(&g_cap_bypassed_sc, true);
+            if (!atomic_exchange(&g_logged_bypass_sc, true)) {
+                LOGI("capability bypass: %s native(some=%d,val=%d) -> 1",
+                     META_KEY_SUPPORT_SIDE_SLIDE, is_some ? 1 : 0, val);
+            }
+            return ((uint64_t)1u << 32);
+        }
+        atomic_store(&g_cap_bypassed_sc, false);
+    } else if (key_len == (sizeof(META_KEY_WAKEUP_VERSION) - 1) &&
+               memcmp(key_ptr, META_KEY_WAKEUP_VERSION, sizeof(META_KEY_WAKEUP_VERSION) - 1) == 0) {
+        bool is_some = ((res & 1u) == 0u);
+        int32_t val = (int32_t)(res >> 32);
+        if (!is_some || val < MIN_SIDE_SLIDE_WAKEUP_VERSION) {
+            atomic_store(&g_cap_bypassed_xiaoai, true);
+            if (!atomic_exchange(&g_logged_bypass_xiaoai, true)) {
+                LOGI("capability bypass: %s native(some=%d,val=%d) -> %d",
+                     META_KEY_WAKEUP_VERSION, is_some ? 1 : 0, val, MIN_SIDE_SLIDE_WAKEUP_VERSION);
+            }
+            return ((uint64_t)(uint32_t)MIN_SIDE_SLIDE_WAKEUP_VERSION << 32);
+        }
+        atomic_store(&g_cap_bypassed_xiaoai, false);
+    }
+    return res;
+}
+
+static uint8_t my_Bundle_contains_key(void *bundle, const char *key_ptr, size_t key_len) {
+    uint8_t ret = orig_Bundle_contains_key(bundle, key_ptr, key_len);
+    if (ret == 0 && key_ptr != NULL) {
+        if ((key_len == (sizeof(META_KEY_SUPPORT_SIDE_SLIDE) - 1) &&
+             memcmp(key_ptr, META_KEY_SUPPORT_SIDE_SLIDE, sizeof(META_KEY_SUPPORT_SIDE_SLIDE) - 1) == 0) ||
+            (key_len == (sizeof(META_KEY_WAKEUP_VERSION) - 1) &&
+             memcmp(key_ptr, META_KEY_WAKEUP_VERSION, sizeof(META_KEY_WAKEUP_VERSION) - 1) == 0)) {
+            return 1;
+        }
+    }
+    return ret;
 }
 
 /* ---------------- Gesture & Settings Interception Hooks ---------------- */
@@ -4737,6 +4835,10 @@ static uint8_t my_read_from_settings(void) {
     if (was) {
         atomic_store(&g_pending_switch, false);
         LOGI("SideSlideHold mode -> native action=%u", ret);
+    }
+    if ((ret == HOLD_ACTION_SIDEBAR && atomic_load(&g_cap_bypassed_sc)) ||
+        (ret == HOLD_ACTION_INTENT_BALL && atomic_load(&g_cap_bypassed_xiaoai))) {
+        return HOLD_ACTION_NONE;
     }
     return ret;
 }
@@ -5578,13 +5680,19 @@ static void hook_app_launcher(void *handle, void *base_addr, const char *dli_fna
     struct TargetSyms syms;
     resolve_target_symbols(base_addr, dli_fname, &syms);
 
-    /* Always install runtime context capture & settings observation PLT hooks */
+    /* Always install runtime context capture, capability bypass & settings PLT hooks */
     int rc_cr = g_api->pltHook(base_addr, "content_resolver_new",
                                (void *)my_content_resolver_new,
                                (void **)&orig_content_resolver_new);
     int rc_gs = g_api->pltHook(base_addr, "settings_global_get_string",
                                (void *)my_settings_global_get_string,
                                (void **)&orig_settings_global_get_string);
+    int rc_bgi = g_api->pltHook(base_addr, "Bundle_get_i32",
+                                (void *)my_Bundle_get_i32,
+                                (void **)&orig_Bundle_get_i32);
+    int rc_bck = g_api->pltHook(base_addr, "Bundle_contains_key",
+                                (void *)my_Bundle_contains_key,
+                                (void **)&orig_Bundle_contains_key);
 
     /* AXMLParser PLT hooks */
     int rc_ax_et = g_api->pltHook(base_addr, "AXMLParser_get_event_type",
@@ -5693,10 +5801,10 @@ static void hook_app_launcher(void *handle, void *base_addr, const char *dli_fna
     size_t locked_pages = g_locked_page_count;
     pthread_mutex_unlock(&g_hook_lock);
 
-    LOGI("hooked libapp_launcher.so base=%p plt(cr=%d gs=%d ax=%d,%d,%d,%d,%d,%d res=%d,%d,%d) "
+    LOGI("hooked libapp_launcher.so base=%p plt(cr=%d gs=%d bgi=%d bck=%d ax=%d,%d,%d,%d,%d,%d res=%d,%d,%d) "
          "inline(load=%d read=%d voice=%d reset=%d sstart=%d sproc=%d calc=%d parrow=%d barrow=%d getres=%p) "
          "locked_pages=%zu",
-         base_addr, rc_cr, rc_gs, rc_ax_et, rc_ax_nx, rc_ax_nm, rc_ax_ac, rc_ax_an, rc_ax_av,
+         base_addr, rc_cr, rc_gs, rc_bgi, rc_bck, rc_ax_et, rc_ax_nx, rc_ax_nm, rc_ax_ac, rc_ax_an, rc_ax_av,
          rc_rid, rc_ridp, rc_rtxt, rc_in_load, rc_in_read, rc_in_voice, rc_in_reset,
          rc_in_sstart, rc_in_sproc, rc_in_calc, rc_in_parrow, rc_in_barrow,
          (void *)g_get_resources_fn, locked_pages);

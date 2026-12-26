@@ -23,6 +23,7 @@ A **Zygisk Next HyOS Runtime** module for the **HyperOS 4 Rust/Flutter launcher 
 - Does not switch when the gesture is cancelled (`ACTION_CANCEL`) or pulled back toward the screen edge (pull-back-to-cancel).
 - Displays a MIUI 10-style rounded squircle preview of the previous app's icon inside the expanded back-gesture teardrop bubble during hold, with smooth crossfade/pop-in animation and an 8-entry LRU bitmap cache.
   - Full icon loading pipeline supporting MIUI themed icons (`miui_mod_icons`), `TaskDescription` in-memory icons, raster PNG/WebP/JPEG, `<adaptive-icon>`, nested `<inset>`/`<scale>`/`<bitmap>`/`<shape>`/`<layer-list>`/`<selector>`/`<color>`, pure `<vector>` XMLs (rasterized offscreen via `RustCanvas_init_raster` + `Path_*`), and split APKs (`SafeOwnedAssetManager` + `Resources_with_configuration`).
+- **[Experimental / Untested]** Attempts to unlock the hidden **Side-slide and hold** menu on HyperOS 4 Rust launcher devices with older XiaoAi (`com.miui.voiceassist`) or Security Center (`com.miui.securitycenter`) APKs by bypassing the `ShortcutKeyWakeUpVersion` / `support_slide_side_hold` meta-data gate and falling back to `com.miui.home`'s `entity_config.xml` (not yet live-tested on old-app devices).
 - Protects inline hooks with `mlock()` plus rate-limited GOT-triggered self-healing so Xiaomi UMMS `madvise(MADV_DONTNEED)` cannot silently wipe the injected menu option or gesture hooks.
 
 ## How It Works
@@ -67,7 +68,7 @@ LSPosed is **not** required.
 | --- | --- |
 | ROM / Runtime | HyperOS 4 with Rust Runtime (`/system_ext/bin/hyos_spawner`) and Rust launcher (`libapp_launcher.so`) |
 | Architecture | `arm64-v8a` (linked with `-z max-page-size=16384` for 4KB & 16KB page kernels) |
-| Config Anchor | Requires `com.miui.securitycenter` `entity_config.xml` containing `SecurityCenterGlobalDock` |
+| Config Anchor | Uses `com.miui.securitycenter` `entity_config.xml` (`SecurityCenterGlobalDock`), with an **experimental (untested)** fallback to `com.miui.home` `entity_config.xml` + `Bundle_get_i32` capability bypass for older XiaoAi / Security Center versions |
 | Tested On | `peridot`, Android 17, `OS4.0.5.0.XNPCNXM`, KernelSU + Zygisk Next `1.5.2` |
 | Coexistence | Fully compatible with `fix_predictive_back` (no overlapping inline hooks) |
 | Unsupported | HyperOS 1 / 2 / 3 (Java/ART launcher), non-HyperOS ROMs, `armeabi-v7a`, `x86_64` |

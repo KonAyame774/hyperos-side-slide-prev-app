@@ -23,6 +23,7 @@
 - 若手势取消（`ACTION_CANCEL`）或向屏幕边缘回拉（pull-back-to-cancel），不会误切换应用。
 - 停顿时在展开的黑色返回手势气泡内显示 MIUI 10 风格的上个应用圆角矩形（squircle）图标预览，配合平滑淡入/弹出动画与 8 项 LRU 位图缓存。
   - 完整图标加载管线：支持 MIUI 主题图标（`miui_mod_icons`）、`TaskDescription` 内存图标、位图 PNG/WebP/JPEG、`<adaptive-icon>`、嵌套 `<inset>`/`<scale>`/`<bitmap>`/`<shape>`/`<layer-list>`/`<selector>`/`<color>`、纯 `<vector>` 矢量 XML（通过 `RustCanvas_init_raster` + `Path_*` 离屏绘制）以及 split APK（`SafeOwnedAssetManager` + `Resources_with_configuration`）。
+- **【实验性功能／未经实机测试】** 针对超级小爱（`com.miui.voiceassist`）或手机管家（`com.miui.securitycenter`）版本较旧而隐藏“侧滑停顿呼出功能”的澎湃 OS 4 Rust 桌面机型，尝试通过绕过 `ShortcutKeyWakeUpVersion` / `support_slide_side_hold` 门槛并回退至 `com.miui.home` 的 `entity_config.xml` 来强制解锁选项（尚未在旧版系统 App 环境下实机测试）。
 - 通过 `mlock()` 锁定 inline hook 页面，并配合由 GOT PLT hook 触发的限速自愈机制，防止小米 UMMS `madvise(MADV_DONTNEED)` 抹除已注入的选项与手势挂钩。
 
 ## 工作原理
@@ -66,7 +67,7 @@
 | --- | --- |
 | 系统版本 | 仅限 HyperOS 4 且含 Rust Runtime（`/system_ext/bin/hyos_spawner`）与 Rust 桌面（`libapp_launcher.so`） |
 | 架构 | `arm64-v8a`（已设置 `-z max-page-size=16384`，兼容 4KB 与 16KB 页大小内核） |
-| 设置挂载点 | 需 `com.miui.securitycenter` 的 `entity_config.xml` 内含 `SecurityCenterGlobalDock` |
+| 设置挂载点 | 优先使用 `com.miui.securitycenter` 的 `entity_config.xml`（`SecurityCenterGlobalDock`），并内置**实验性（未经实机测试）**的 `Bundle_get_i32` 门槛绕过与 `com.miui.home` `entity_config.xml` 回退注入 |
 | 实测环境 | `peridot`、Android 17、`OS4.0.5.0.XNPCNXM`、KernelSU + Zygisk Next `1.5.2` |
 | 共存性 | 与 `fix_predictive_back` 完全兼容（无重叠的 inline hook） |
 | 不适用 | HyperOS 1 / 2 / 3（Java 桌面）、其他品牌 ROM、`armeabi-v7a`、`x86_64` |
