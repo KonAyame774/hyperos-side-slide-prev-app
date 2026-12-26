@@ -156,7 +156,7 @@ def package_zip(so_path: Path, version: str) -> Path:
             if not path.is_file():
                 continue
             rel = path.relative_to(TEMPLATE_DIR).as_posix()
-            mode = 0o100755 if path.name == "update-binary" else 0o100644
+            mode = 0o100755 if path.name in ("update-binary", "action.sh") else 0o100644
             write_zip_entry(zf, rel, path.read_bytes(), mode)
 
         write_zip_entry(zf, f"lib/arm64-v8a/{SO_NAME}", so_path.read_bytes(), 0o100644)

@@ -32,6 +32,7 @@ if [ ! -d /data/adb/modules/zygisksu ]; then
 fi
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
+set_perm "$MODPATH/action.sh" 0 0 0755
 chcon -R u:object_r:system_file:s0 "$MODPATH" 2>/dev/null || true
 chcon u:object_r:system_lib_file:s0 "$MODPATH/lib/arm64-v8a/libside_slide_prev_app.so" 2>/dev/null || true
 

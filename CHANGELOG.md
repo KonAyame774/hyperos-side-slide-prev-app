@@ -1,5 +1,40 @@
 # Changelog
 
+## v2.2
+
+### English
+- **Customizable Side-Slide Hold Trigger Delay (Stepless `50~2000 ms`, default `250 ms`)**:
+  - Dynamically calibrates `IntentBallPauseDetector`'s pause duration (`+0x38`, stock `50 ms`) and fallback duration (`+0x40`, stock `450 ms`) inside `IntentBallPauseDetector::reset` (zero extra inline hooks or `mlock` pages, update-safe offset probing) so slow Back swipes no longer trigger accidental app switches.
+  - Only applies when `QuickSwitchLastApp` is active — native XiaoAi (`50/450 ms`) and Sidebar (`50/600 ms`) timings remain completely untouched.
+  - Reads `Settings.Global.side_slide_prev_app_delay_ms` live (rate-limited polling, persists across reboots) so delay changes take effect immediately on the next swipe without rebooting or restarting the launcher.
+- **MIUIX-Styled Offline WebUI (`webroot/index.html`)**:
+  - Built-in WebUI for KernelSU / KernelSU Next / APatch / KSUWebUI / MMRL with automatic Light/Dark mode and trilingual UI (繁體中文 / 简体中文 / English).
+  - Features a 1 ms stepless MIUIX capsule slider (`50~2000 ms`), direct numeric input, 5 quick presets (`50 / 150 / 250 / 500 / 1000 ms`), one-tap enable button, and an interactive press-and-hold timing tester with progress & vibration feedback.
+- **Magisk `action.sh` Support**:
+  - Magisk users without a WebUI app can tap the module's Action button to cycle presets (`250 → 500 → 750 → 1000 → 50 → 150 ms`), or set any value via `settings put global side_slide_prev_app_delay_ms <ms>`.
+
+### 繁體中文
+- **自訂側滑停頓觸發時間（`50~2000 ms` 1 ms 無極調整，預設 `250 ms`）**：
+  - 於既有的 `IntentBallPauseDetector::reset` 掛鉤中動態校準原生停頓門檻（`+0x38`，原生僅 `50 ms`）與保底時間（`+0x40`，原生 `450 ms`），不增加任何 inline hook 與 `mlock` 頁數且具備防偏移探測，解決一般返回滑慢一點就誤觸切換的問題。
+  - 僅在選擇「返回上個應用程式」時生效，完全不影響原生超級小愛與側邊工具箱的停頓手感。
+  - 即時節流讀取 `Settings.Global.side_slide_prev_app_delay_ms`（重啟後自動保留），調整後**免重啟、下一次側滑立即生效**。
+- **MIUIX 風格離線 WebUI（`webroot/index.html`）**：
+  - 支援 KernelSU / KernelSU Next / APatch / KSUWebUI / MMRL，零外部依賴、自動跟隨淺色／深色主題，內建繁中／簡中／英文切換。
+  - 提供 1 ms 無極膠囊滑桿（`50~2000 ms`）、點擊數字直接輸入、5 組快速預設（`50 / 150 / 250 / 500 / 1000 ms`）、一鍵啟用與按住即時手感測試區（進度條＋震動回饋）。
+- **新增 Magisk `action.sh`**：
+  - 未安裝 WebUI 的 Magisk 用戶可直接點模組 Action 鈕循環切換預設時間（`250 → 500 → 750 → 1000 → 50 → 150 ms`），或手動執行 `settings put global side_slide_prev_app_delay_ms <ms>`。
+
+### 简体中文
+- **自定义侧滑停顿触发时间（`50~2000 ms` 1 ms 无极调整，默认 `250 ms`）**：
+  - 在既有的 `IntentBallPauseDetector::reset` 挂钩中动态校准原生停顿门槛（`+0x38`，原生仅 `50 ms`）与保底时间（`+0x40`，原生 `450 ms`），不增加额外 inline hook 与 `mlock` 页数且具备防偏移探测，解决普通返回滑慢一点就误触切换的问题。
+  - 仅在选择“返回上一个应用”时生效，完全不影响原生超级小爱与侧边工具箱的停顿手感。
+  - 实时节流读取 `Settings.Global.side_slide_prev_app_delay_ms`（重启后自动保留），调整后**免重启、下一次侧滑立即生效**。
+- **MIUIX 风格离线 WebUI（`webroot/index.html`）**：
+  - 支持 KernelSU / KernelSU Next / APatch / KSUWebUI / MMRL，零外部依赖、自动跟随浅色／深色主题，内置繁中／简中／英文切换。
+  - 提供 1 ms 无极胶囊滑杆（`50~2000 ms`）、点击数字直接输入、5 组快速预设（`50 / 150 / 250 / 500 / 1000 ms`）、一键启用与按住实时手感测试区（进度条＋震动反馈）。
+- **新增 Magisk `action.sh`**：
+  - 未安装 WebUI 的 Magisk 用户可直接点击模块 Action 按钮循环切换预设时间（`250 → 500 → 750 → 1000 → 50 → 150 ms`），或手动执行 `settings put global side_slide_prev_app_delay_ms <ms>`。
+
 ## v2.1
 
 ### English

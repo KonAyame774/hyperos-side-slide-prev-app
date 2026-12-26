@@ -21,6 +21,8 @@ A **Zygisk Next HyOS Runtime** module for the **HyperOS 4 Rust/Flutter launcher 
 - Triggers crisp haptic feedback upon hold detection and blocks the Back gesture.
 - Switches to the previous standard app task upon finger release (`ACTION_UP`), skipping PiP and Freeform windows.
 - Does not switch when the gesture is cancelled (`ACTION_CANCEL`) or pulled back toward the screen edge (pull-back-to-cancel).
+- **Customizable stepless hold delay (`50~2000 ms`, default `250 ms`)**: replaces HyperOS's ultra-twitchy `50 ms` IntentBall pause threshold with a tunable delay (live zero-reboot reload via `Settings.Global.side_slide_prev_app_delay_ms`) without affecting native XiaoAi or Sidebar timings.
+  - Includes a built-in **MIUIX-styled offline WebUI** (for KernelSU / KernelSU Next / APatch / KSUWebUI / MMRL) with a 1 ms stepless capsule slider, direct numeric input, quick presets, and an interactive press-and-hold feel tester, plus **`action.sh`** preset cycling for Magisk.
 - Displays a MIUI 10-style rounded squircle preview of the previous app's icon inside the expanded back-gesture teardrop bubble during hold, with smooth crossfade/pop-in animation and an 8-entry LRU bitmap cache.
   - Full icon loading pipeline supporting MIUI themed icons (`miui_mod_icons`), `TaskDescription` in-memory icons, raster PNG/WebP/JPEG, `<adaptive-icon>`, nested `<inset>`/`<scale>`/`<bitmap>`/`<shape>`/`<layer-list>`/`<selector>`/`<color>`, pure `<vector>` XMLs (rasterized offscreen via `RustCanvas_init_raster` + `Path_*`), and split APKs (`SafeOwnedAssetManager` + `Resources_with_configuration`).
 - **[Experimental / Untested]** Attempts to unlock the hidden **Side-slide and hold** menu on HyperOS 4 Rust launcher devices with older XiaoAi (`com.miui.voiceassist`) or Security Center (`com.miui.securitycenter`) APKs by bypassing the `ShortcutKeyWakeUpVersion` / `support_slide_side_hold` meta-data gate and falling back to `com.miui.home`'s `entity_config.xml` (not yet live-tested on old-app devices).
@@ -80,6 +82,7 @@ LSPosed is **not** required.
 3. Flash the ZIP in KernelSU, APatch, or Magisk app (recovery flashing is not supported).
 4. **Reboot** the device (`hyos_spawner` loads `zn_modules.txt` modules during startup).
 5. Open **System Navigation → Full screen gestures → Shortcuts → Side-slide and hold** and select **Switch to previous app** (`返回上個應用程式`).
+6. *(Optional)* Open the module's **WebUI** in KernelSU / APatch (or tap **Action** in Magisk, or run `settings put global side_slide_prev_app_delay_ms <ms>`) to fine-tune the hold trigger delay (`50~2000 ms`, live immediately without rebooting).
 
 ## Verification
 

@@ -21,6 +21,8 @@
 - 停頓觸發時給予震動回饋，並阻擋原本的返回手勢。
 - 放開手指（`ACTION_UP`）後切換回上一個標準應用程式（略過 PiP / Freeform 視窗）。
 - 若手勢取消（`ACTION_CANCEL`）或往螢幕邊緣回拉（pull-back-to-cancel），不會誤切換應用程式。
+- **自訂無極停頓觸發時間（`50~2000 ms`，預設 `250 ms`）**：改善原生靈感球路徑僅 `50 ms` 容易誤觸的問題，透過 `Settings.Global.side_slide_prev_app_delay_ms` 免重啟即時生效，且不影響原生超級小愛與側邊工具箱。
+  - 內建 **MIUIX 風格離線 WebUI**（支援 KernelSU / KernelSU Next / APatch / KSUWebUI / MMRL），提供 1 ms 無極膠囊滑桿、點擊數字直接輸入、快速預設與按住手感測試區；Magisk 用戶另附 **`action.sh`** 一鍵循環切換預設。
 - 停頓時於展開的黑色返回手勢氣泡內顯示 MIUI 10 風格的上個應用圓角矩形（squircle）圖示預覽，搭配平滑淡入/彈出動畫與 8 筆 LRU 點陣圖快取。
   - 完整圖示載入管線：支援 MIUI 主題圖示（`miui_mod_icons`）、`TaskDescription` 記憶體圖示、點陣 PNG/WebP/JPEG、`<adaptive-icon>`、巢狀 `<inset>`/`<scale>`/`<bitmap>`/`<shape>`/`<layer-list>`/`<selector>`/`<color>`、純 `<vector>` 向量 XML（透過 `RustCanvas_init_raster` + `Path_*` 離屏繪製）以及 split APK（`SafeOwnedAssetManager` + `Resources_with_configuration`）。
 - **【實驗性功能／未經實機測試】** 針對超級小愛（`com.miui.voiceassist`）或手機管家（`com.miui.securitycenter`）版本較舊而隱藏「側滑停頓叫出功能」的澎湃 OS 4 Rust 桌面機型，嘗試透過繞過 `ShortcutKeyWakeUpVersion` / `support_slide_side_hold` 門檻並回退至 `com.miui.home` 的 `entity_config.xml` 來強制解鎖選項（尚未於舊版系統 App 環境實機測試）。
@@ -79,6 +81,7 @@
 3. 在 KernelSU、APatch 或 Magisk App 中刷入（不支援 Recovery 刷入）。
 4. **重新啟動手機**（`hyos_spawner` 會在開機時載入 `zn_modules.txt` 模組）。
 5. 前往 **系統導航方式 → 全螢幕手勢 → 快捷功能 → 側滑停頓叫出功能**，選擇 **返回上個應用程式**。
+6. *（選用）* 在 KernelSU / APatch 開啟本模組的 **WebUI**（或於 Magisk 點擊 **Action**，或執行 `settings put global side_slide_prev_app_delay_ms <ms>`）即可無極微調停頓時間（`50~2000 ms`，免重啟立即生效）。
 
 ## 驗證指令
 

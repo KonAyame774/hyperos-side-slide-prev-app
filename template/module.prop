@@ -1,7 +1,7 @@
 id=hyperos_side_slide_prev_app
 name=HyperOS Side Slide Prev App
-version=v2.1
-versionCode=210
+version=v2.2
+versionCode=220
 author=KonAyame774
 description=Adds a "Switch to previous app" option to HyperOS 4 SideSlideHold gesture settings with a MIUI 10-style previous-app icon preview inside the back-gesture bubble via Zygisk Next HyOS Runtime.
 updateJson=https://raw.githubusercontent.com/KonAyame774/hyperos-side-slide-prev-app/main/update.json

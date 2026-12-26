@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Side Slide Prev App</title>
+<style>
+  :root {
+    --bg: #F5F6F8;
+    --card: #FFFFFF;
+    --card-border: rgba(15, 23, 42, 0.06);
+    --surface: #ECEFF4;
+    --surface-hover: #E2E7F0;
+    --text: #111827;
+    --text-sub: #64748B;
+    --accent: #3482FF;
+    --accent-soft: rgba(52, 130, 255, 0.12);
+    --ok: #10B981;
+    --ok-soft: rgba(16, 185, 129, 0.14);
+    --warn: #F59E0B;
+    --warn-soft: rgba(245, 158, 11, 0.15);
+    --divider: rgba(15, 23, 42, 0.06);
+    --toast-bg: rgba(17, 24, 39, 0.92);
+    --toast-text: #FFFFFF;
+    --shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0A0C10;
+      --card: #181A20;
+      --card-border: rgba(255, 255, 255, 0.07);
+      --surface: #232730;
+      --surface-hover: #2C313D;
+      --text: #F3F4F6;
+      --text-sub: #94A3B8;
+      --accent: #3B82F6;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --ok: #10B981;
+      --ok-soft: rgba(16, 185, 129, 0.18);
+      --warn: #FBBF24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --divider: rgba(255, 255, 255, 0.07);
+      --toast-bg: rgba(243, 244, 246, 0.94);
+      --toast-text: #0A0C10;
+      --shadow: none;
+    }
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "MiSans", "PingFang SC", "Noto Sans CJK TC", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 12px) + 20px) 16px calc(env(safe-area-inset-bottom, 16px) + 28px);
+  }
+  .topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 4px 18px;
+  }
+  .title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-sub);
+  }
+  .lang-btn {
+    flex-shrink: 0;
+    border: none;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .lang-btn:active { opacity: 0.72; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .status-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .status-dot {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+  .status-dot.warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+  .status-title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .status-desc {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .pill-btn {
+    border: none;
+    background: var(--accent);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  .pill-btn:active { transform: scale(0.96); opacity: 0.85; }
+  .pill-btn.secondary {
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .section-label {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .value-readout {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .value-num {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    background: transparent;
+    border: none;
+    outline: none;
+    width: 82px;
+    text-align: right;
+    padding: 0;
+    margin: 0;
+    -moz-appearance: textfield;
+    user-select: text;
+  }
+  .value-num::-webkit-outer-spin-button,
+  .value-num::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .value-unit {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+  .hint-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-bottom: 14px;
+  }
+
+  /* Authentic MIUIX Thick Capsule Slider */
+  .slider-wrap {
+    position: relative;
+    height: 36px;
+    border-radius: 18px;
+    background: var(--surface);
+    overflow: hidden;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .slider-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--accent);
+    border-radius: 18px;
+    min-width: 24px;
+  }
+  .slider-indicator {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 14px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.88);
+  }
+  .slider-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .slider-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 8px;
+    padding: 0 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .preset {
+    border: 1.5px solid transparent;
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 9px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+  .preset:active { transform: scale(0.96); }
+  .preset.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .preset-ms {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .preset-tag {
+    display: block;
+    font-size: 10px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .preset.active .preset-tag { color: var(--accent); }
+
+  /* Interactive Hold Feel Tester */
+  .tester-pad {
+    position: relative;
+    height: 54px;
+    border-radius: 16px;
+    background: var(--surface);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .tester-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background: var(--accent-soft);
+    pointer-events: none;
+  }
+  .tester-pad.fired .tester-bar {
+    background: var(--ok-soft);
+  }
+  .tester-text {
+    position: relative;
+    z-index: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .tester-pad.fired .tester-text {
+    color: var(--ok);
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--divider);
+    margin: 14px 0;
+  }
+  .row-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .row-actions .pill-btn {
+    flex: 1;
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+  .note {
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text-sub);
+    margin: 0;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    background: var(--surface);
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: var(--text);
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 16px) + 24px);
+    transform: translate(-50%, 16px);
+    background: var(--toast-bg);
+    color: var(--toast-text);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+    z-index: 99;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <div>
+      <h1 class="title" id="tTitle">側滑停頓返回上個應用</h1>
+      <p class="subtitle" id="tSub">即時生效 · 免重啟桌面</p>
+    </div>
+    <button class="lang-btn" id="langBtn" type="button">繁 / 简 / EN</button>
+  </div>
+
+  <!-- Status Card -->
+  <div class="card status-card">
+    <div class="status-left">
+      <div class="status-dot" id="statusDot">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <div>
+        <div class="status-title" id="statusTitle">正在讀取狀態…</div>
+        <div class="status-desc" id="statusDesc">SideSlideHold</div>
+      </div>
+    </div>
+    <button class="pill-btn" id="enableBtn" type="button" style="display:none">一鍵啟用</button>
+  </div>
+
+  <!-- Hold Delay Slider Card -->
+  <div class="card">
+    <div class="section-head">
+      <span class="section-label" id="tDelayLabel">停頓觸發時間</span>
+      <div class="value-readout">
+        <input class="value-num" id="delayVal" type="number" inputmode="numeric" min="50" max="2000" step="1" value="250" aria-label="ms">
+        <span class="value-unit">ms</span>
+      </div>
+    </div>
+    <div class="hint-row">
+      <span id="tFeelTag">推薦 · 防誤觸平衡</span>
+      <span id="tFallback">保底觸發 650 ms</span>
+    </div>
+
+    <div class="slider-wrap" id="sliderWrap">
+      <div class="slider-fill" id="sliderFill">
+        <div class="slider-indicator"></div>
+      </div>
+      <input class="slider-input" id="delaySlider" type="range" min="50" max="2000" step="1" value="250">
+    </div>
+    <div class="slider-scale">
+      <span>50 ms</span>
+      <span>500 ms</span>
+      <span>1000 ms</span>
+      <span>2000 ms</span>
+    </div>
+
+    <div class="presets" id="presets">
+      <button class="preset" type="button" data-ms="50">
+        <span class="preset-ms">50</span>
+        <span class="preset-tag" data-i18n="pFast">原生</span>
+      </button>
+      <button class="preset" type="button" data-ms="150">
+        <span class="preset-ms">150</span>
+        <span class="preset-tag" data-i18n="pQuick">輕快</span>
+      </button>
+      <button class="preset" type="button" data-ms="250">
+        <span class="preset-ms">250</span>
+        <span class="preset-tag" data-i18n="pRec">推薦</span>
+      </button>
+      <button class="preset" type="button" data-ms="500">
+        <span class="preset-ms">500</span>
+        <span class="preset-tag" data-i18n="pSafe">防誤觸</span>
+      </button>
+      <button class="preset" type="button" data-ms="1000">
+        <span class="preset-ms">1000</span>
+        <span class="preset-tag" data-i18n="pLong">長停頓</span>
+      </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="tester-pad" id="testerPad">
+      <div class="tester-bar" id="testerBar"></div>
+      <span class="tester-text" id="testerText">按住這裡測試停頓手感</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="row-actions">
+      <button class="pill-btn secondary" id="resetBtn" type="button">恢復預設 (250ms)</button>
+      <button class="pill-btn" id="applyBtn" type="button">套用設定</button>
+    </div>
+  </div>
+
+  <!-- Info Card -->
+  <div class="card">
+    <p class="note" id="tNote">
+      原生 HyperOS 靈感球路徑預設僅需停頓 50 ms 就會觸發，容易在一般返回時誤觸。調高此數值僅影響「返回上個應用程式」，不改變原生超級小愛或側邊工具箱的停頓手感。<br><br>
+      設定儲存於 <span class="mono">Settings.Global.side_slide_prev_app_delay_ms</span>，重啟後仍會保留。
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const DEFAULT_MS = 250;
+  const MIN_MS = 50;
+  const MAX_MS = 2000;
+  const KEY_DELAY = "side_slide_prev_app_delay_ms";
+  const KEY_ACTION = "SideSlideHold";
+  const ACTION_PREV_APP = "QuickSwitchLastApp";
+
+  const I18N = {
+    "zh-TW": {
+      title: "側滑停頓返回上個應用",
+      sub: "即時生效 · 免重啟桌面",
+      delayLabel: "停頓觸發時間",
+      fallback: (ms) => `保底觸發 ${ms + 400} ms`,
+      pFast: "原生", pQuick: "輕快", pRec: "推薦", pSafe: "防誤觸", pLong: "長停頓",
+      feel: (ms) => ms <= 100 ? "原生極速 · 靈敏" : ms <= 200 ? "輕快響應" : ms <= 350 ? "推薦 · 防誤觸平衡" : ms <= 700 ? "穩重 · 明顯減少誤觸" : "超長停頓 · 零誤觸",
+      testIdle: "按住這裡測試停頓手感",
+      testHolding: (ms) => `停頓中… (${ms} ms)`,
+      testFired: "已觸發返回上個應用！",
+      reset: "恢復預設 (250ms)",
+      apply: "套用設定",
+      enable: "一鍵啟用",
+      stActive: "已啟用「返回上個應用程式」",
+      stInactive: "尚未選擇「返回上個應用程式」",
+      stPreview: "瀏覽器預覽模式（非 Root WebUI）",
+      stVal: (v) => `目前側滑停頓項目：${v || "未設定"}`,
+      toastApplied: (ms) => `已套用 ${ms} ms（免重啟立即生效）`,
+      toastReset: "已恢復預設 250 ms",
+      toastEnabled: "已切換為「返回上個應用程式」",
+      toastErr: "執行失敗，請確認 Root WebUI 權限",
+      note: '原生 HyperOS 靈感球路徑預設僅停頓 50 ms 就會觸發，容易在一般返回時誤觸。調高此數值僅影響「返回上個應用程式」，不影響原生超級小愛與側邊工具箱。<br><br>設定值儲存於 <span class="mono">Settings.Global.side_slide_prev_app_delay_ms</span>，重啟後仍會保留。'
+    },
+    "zh-CN": {
+      title: "侧滑停顿返回上一个应用",
+      sub: "即时生效 · 免重启桌面",
+      delayLabel: "停顿触发时间",
+      fallback: (ms) => `保底触发 ${ms + 400} ms`,
+      pFast: "原生", pQuick: "轻快", pRec: "推荐", pSafe: "防误触", pLong: "长停顿",
+      feel: (ms) => ms <= 100 ? "原生极速 · 灵敏" : ms <= 200 ? "轻快响应" : ms <= 350 ? "推荐 · 防误触平衡" : ms <= 700 ? "稳重 · 明显减少误触" : "超长停顿 · 零误触",
+      testIdle: "按住这里测试停顿手感",
+      testHolding: (ms) => `停顿中… (${ms} ms)`,
+      testFired: "已触发返回上一个应用！",
+      reset: "恢复默认 (250ms)",
+      apply: "应用设置",
+      enable: "一键启用",
+      stActive: "已启用「返回上一个应用」",
+      stInactive: "尚未选择「返回上一个应用」",
+      stPreview: "浏览器预览模式（非 Root WebUI）",
+      stVal: (v) => `当前侧滑停顿项目：${v || "未设置"}`,
+      toastApplied: (ms) => `已应用 ${ms} ms（免重启立即生效）`,
+      toastReset: "已恢复默认 250 ms",
+      toastEnabled: "已切换为「返回上一个应用」",
+      toastErr: "执行失败，请确认 Root WebUI 权限",
+      note: '原生 HyperOS 灵感球路径默认仅停顿 50 ms 就会触发，容易在普通返回时误触。调高此数值仅影响「返回上一个应用」，不影响原生超级小爱与侧边工具箱。<br><br>设置保存在 <span class="mono">Settings.Global.side_slide_prev_app_delay_ms</span>，重启后依然保留。'
+    },
+    "en": {
+      title: "Side Slide Prev App",
+      sub: "Live reload · No reboot required",
+      delayLabel: "Hold Trigger Delay",
+      fallback: (ms) => `Fallback ${ms + 400} ms`,
+      pFast: "Stock", pQuick: "Snappy", pRec: "Balanced", pSafe: "Steady", pLong: "Long",
+      feel: (ms) => ms <= 100 ? "Stock ultra-fast" : ms <= 200 ? "Quick response" : ms <= 350 ? "Recommended · Anti-misfire" : ms <= 700 ? "Steady · Low misfire" : "Long hold · Zero misfire",
+      testIdle: "Press & hold here to test feel",
+      testHolding: (ms) => `Holding… (${ms} ms)`,
+      testFired: "Triggered: Switch to previous app!",
+      reset: "Reset (250ms)",
+      apply: "Apply",
+      enable: "Enable",
+      stActive: "Switch to previous app is active",
+      stInactive: "Not selected in Side-slide & hold",
+      stPreview: "Preview mode (outside Root WebUI)",
+      stVal: (v) => `Current SideSlideHold: ${v || "unset"}`,
+      toastApplied: (ms) => `Applied ${ms} ms (live immediately)`,
+      toastReset: "Reset to default 250 ms",
+      toastEnabled: "Enabled QuickSwitchLastApp",
+      toastErr: "Command failed — check WebUI root permission",
+      note: 'HyperOS\'s native IntentBall detector triggers after only 50 ms of low-velocity pause, causing accidental switches during slow Back swipes. Adjusting this delay only affects QuickSwitchLastApp and leaves XiaoAi / Sidebar untouched.<br><br>Stored in <span class="mono">Settings.Global.side_slide_prev_app_delay_ms</span> (persists across reboots).'
+    }
+  };
+
+  function detectLang() {
+    const l = (navigator.language || "en").toLowerCase();
+    if (l.startsWith("zh")) {
+      return (l.includes("hant") || l.includes("tw") || l.includes("hk") || l.includes("mo")) ? "zh-TW" : "zh-CN";
+    }
+    return "en";
+  }
+
+  const LANGS = ["zh-TW", "zh-CN", "en"];
+  let lang = detectLang();
+  let currentMs = DEFAULT_MS;
+  let currentAction = "";
+  let hasKsu = (typeof window.ksu === "object" && window.ksu !== null && typeof window.ksu.exec === "function");
+
+  let execSeq = 0;
+  function ksuExec(cmd) {
+    return new Promise((resolve, reject) => {
+      if (!hasKsu) {
+        reject(new Error("no ksu"));
+        return;
+      }
+      const cb = "__sspa_cb_" + (++execSeq) + "_" + Date.now();
+      window[cb] = (errno, stdout, stderr) => {
+        try { delete window[cb]; } catch (_) { window[cb] = undefined; }
+        resolve({ errno: Number(errno), stdout: String(stdout || ""), stderr: String(stderr || "") });
+      };
+      try {
+        window.ksu.exec(cmd, "{}", cb);
+      } catch (e) {
+        try { delete window[cb]; } catch (_) {}
+        reject(e);
+      }
+    });
+  }
+
+  const elTitle = document.getElementById("tTitle");
+  const elSub = document.getElementById("tSub");
+  const elDelayLabel = document.getElementById("tDelayLabel");
+  const elDelayVal = document.getElementById("delayVal");
+  const elFeelTag = document.getElementById("tFeelTag");
+  const elFallback = document.getElementById("tFallback");
+  const elSlider = document.getElementById("delaySlider");
+  const elFill = document.getElementById("sliderFill");
+  const elTesterPad = document.getElementById("testerPad");
+  const elTesterBar = document.getElementById("testerBar");
+  const elTesterText = document.getElementById("testerText");
+  const elReset = document.getElementById("resetBtn");
+  const elApply = document.getElementById("applyBtn");
+  const elNote = document.getElementById("tNote");
+  const elStatusDot = document.getElementById("statusDot");
+  const elStatusTitle = document.getElementById("statusTitle");
+  const elStatusDesc = document.getElementById("statusDesc");
+  const elEnableBtn = document.getElementById("enableBtn");
+  const elToast = document.getElementById("toast");
+
+  let toastTimer = null;
+  function showToast(msg) {
+    elToast.textContent = msg;
+    elToast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => elToast.classList.remove("show"), 2000);
+  }
+
+  function clampMs(v) {
+    let n = Math.round(Number(v));
+    if (!Number.isFinite(n)) n = DEFAULT_MS;
+    return Math.max(MIN_MS, Math.min(MAX_MS, n));
+  }
+
+  function renderStatus() {
+    const t = I18N[lang];
+    if (!hasKsu) {
+      elStatusDot.classList.add("warn");
+      elStatusTitle.textContent = t.stPreview;
+      elStatusDesc.textContent = t.stVal(ACTION_PREV_APP);
+      elEnableBtn.style.display = "none";
+      return;
+    }
+    const active = currentAction === ACTION_PREV_APP;
+    elStatusDot.classList.toggle("warn", !active);
+    elStatusTitle.textContent = active ? t.stActive : t.stInactive;
+    elStatusDesc.textContent = t.stVal(currentAction);
+    elEnableBtn.textContent = t.enable;
+    elEnableBtn.style.display = active ? "none" : "inline-block";
+  }
+
+  function renderValue(ms) {
+    currentMs = clampMs(ms);
+    const t = I18N[lang];
+    elSlider.value = String(currentMs);
+    if (document.activeElement !== elDelayVal) {
+      elDelayVal.value = String(currentMs);
+    }
+    elFeelTag.textContent = t.feel(currentMs);
+    elFallback.textContent = t.fallback(currentMs);
+    const pct = ((currentMs - MIN_MS) / (MAX_MS - MIN_MS)) * 100;
+    elFill.style.width = `${Math.max(7, pct).toFixed(2)}%`;
+
+    document.querySelectorAll(".preset").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.ms) === currentMs);
+    });
+  }
+
+  function renderI18n() {
+    const t = I18N[lang];
+    document.documentElement.lang = lang;
+    elTitle.textContent = t.title;
+    elSub.textContent = t.sub;
+    elDelayLabel.textContent = t.delayLabel;
+    elReset.textContent = t.reset;
+    elApply.textContent = t.apply;
+    elNote.innerHTML = t.note;
+    elTesterText.textContent = t.testIdle;
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (t[k]) el.textContent = t[k];
+    });
+    renderValue(currentMs);
+    renderStatus();
+  }
+
+  async function saveDelay(ms, silent) {
+    const val = clampMs(ms);
+    renderValue(val);
+    if (!hasKsu) {
+      if (!silent) showToast(I18N[lang].toastApplied(val));
+      return;
+    }
+    try {
+      const res = await ksuExec(`settings put global ${KEY_DELAY} ${val}`);
+      if (res.errno === 0) {
+        if (!silent) showToast(I18N[lang].toastApplied(val));
+      } else {
+        showToast(I18N[lang].toastErr);
+      }
+    } catch (_) {
+      showToast(I18N[lang].toastErr);
+    }
+  }
+
+  async function loadInitial() {
+    renderI18n();
+    if (!hasKsu) return;
+    try {
+      const [dRes, aRes] = await Promise.all([
+        ksuExec(`settings get global ${KEY_DELAY}`),
+        ksuExec(`settings get global ${KEY_ACTION}`)
+      ]);
+      const dStr = dRes.stdout.trim();
+      const parsed = parseInt(dStr, 10);
+      if (Number.isFinite(parsed) && parsed >= MIN_MS && parsed <= 2000) {
+        currentMs = clampMs(parsed);
+      } else {
+        currentMs = DEFAULT_MS;
+      }
+      const aStr = aRes.stdout.trim();
+      currentAction = (aStr === "null" ? "" : aStr);
+      renderValue(currentMs);
+      renderStatus();
+    } catch (_) {
+      renderStatus();
+    }
+  }
+
+  document.getElementById("langBtn").addEventListener("click", () => {
+    lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
+    renderI18n();
+  });
+
+  elSlider.addEventListener("input", () => renderValue(elSlider.value));
+  elSlider.addEventListener("change", () => saveDelay(elSlider.value, false));
+
+  elDelayVal.addEventListener("change", () => {
+    const val = clampMs(elDelayVal.value);
+    elDelayVal.value = String(val);
+    saveDelay(val, false);
+  });
+  elDelayVal.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      elDelayVal.blur();
+    }
+  });
+
+  document.getElementById("presets").addEventListener("click", (e) => {
+    const btn = e.target.closest(".preset");
+    if (!btn) return;
+    saveDelay(btn.dataset.ms, false);
+  });
+
+  elApply.addEventListener("click", () => saveDelay(currentMs, false));
+
+  elReset.addEventListener("click", async () => {
+    renderValue(DEFAULT_MS);
+    if (!hasKsu) {
+      showToast(I18N[lang].toastReset);
+      return;
+    }
+    try {
+      await ksuExec(`settings delete global ${KEY_DELAY}`);
+      showToast(I18N[lang].toastReset);
+    } catch (_) {
+      showToast(I18N[lang].toastErr);
+    }
+  });
+
+  elEnableBtn.addEventListener("click", async () => {
+    if (!hasKsu) return;
+    try {
+      const res = await ksuExec(`settings put global ${KEY_ACTION} ${ACTION_PREV_APP}`);
+      if (res.errno === 0) {
+        currentAction = ACTION_PREV_APP;
+        renderStatus();
+        showToast(I18N[lang].toastEnabled);
+      } else {
+        showToast(I18N[lang].toastErr);
+      }
+    } catch (_) {
+      showToast(I18N[lang].toastErr);
+    }
+  });
+
+  /* Interactive Hold-Feel Tester */
+  let rafId = null;
+  let holdStart = 0;
+  let fired = false;
+
+  function stopTest() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    elTesterPad.classList.remove("fired");
+    elTesterBar.style.width = "0%";
+    elTesterText.textContent = I18N[lang].testIdle;
+  }
+
+  function stepTest(ts) {
+    const elapsed = ts - holdStart;
+    const pct = Math.min(100, (elapsed / currentMs) * 100);
+    elTesterBar.style.width = pct.toFixed(1) + "%";
+    if (elapsed >= currentMs) {
+      if (!fired) {
+        fired = true;
+        elTesterPad.classList.add("fired");
+        elTesterText.textContent = I18N[lang].testFired;
+        if (navigator.vibrate) {
+          try { navigator.vibrate(18); } catch (_) {}
+        }
+      }
+      rafId = null;
+      return;
+    }
+    elTesterText.textContent = I18N[lang].testHolding(Math.round(elapsed));
+    rafId = requestAnimationFrame(stepTest);
+  }
+
+  function startTest(e) {
+    e.preventDefault();
+    stopTest();
+    fired = false;
+    holdStart = performance.now();
+    rafId = requestAnimationFrame(stepTest);
+  }
+
+  elTesterPad.addEventListener("pointerdown", startTest);
+  elTesterPad.addEventListener("pointerup", stopTest);
+  elTesterPad.addEventListener("pointercancel", stopTest);
+  elTesterPad.addEventListener("pointerleave", stopTest);
+
+  loadInitial();
+})();
+</script>
+</body>
+</html>

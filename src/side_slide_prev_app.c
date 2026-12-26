@@ -32,6 +32,12 @@
 #define META_KEY_SUPPORT_SIDE_SLIDE "support_slide_side_hold"
 #define META_KEY_WAKEUP_VERSION "ShortcutKeyWakeUpVersion"
 #define MIN_SIDE_SLIDE_WAKEUP_VERSION 5
+#define SETTINGS_KEY_HOLD_DELAY "side_slide_prev_app_delay_ms"
+#define DEFAULT_HOLD_DELAY_MS 250
+#define MIN_HOLD_DELAY_MS 50
+#define MAX_HOLD_DELAY_MS 2000
+#define HOLD_FALLBACK_EXTRA_MS 400
+#define DELAY_POLL_INTERVAL_MS 250LL
 #define SYNTHETIC_TITLE_KEY "navigation_shortcut_side_slide_hold_switch_last_app"
 #define SYNTHETIC_RES_ID 0x7f7e9001u
 
@@ -552,6 +558,9 @@ static _Atomic(bool) g_cap_bypassed_sc = false;
 static _Atomic(bool) g_cap_bypassed_xiaoai = false;
 static _Atomic(bool) g_logged_bypass_sc = false;
 static _Atomic(bool) g_logged_bypass_xiaoai = false;
+static _Atomic(int32_t) g_hold_delay_ms = DEFAULT_HOLD_DELAY_MS;
+static _Atomic(int64_t) g_last_delay_poll_ms = 0;
+static _Atomic(int32_t) g_pause_off_cache = -1;
 
 /* TLS state for Settings UI AXML injection */
 static __thread bool t_axml_inject_enabled = false;
@@ -4798,14 +4807,77 @@ static void *my_content_resolver_new(void *runtime_ctx) {
     return orig_content_resolver_new(runtime_ctx);
 }
 
+static bool parse_hold_delay_ms(const uint8_t *data, size_t len, int32_t *out_ms) {
+    if (data == NULL || len == 0 || out_ms == NULL) {
+        return false;
+    }
+    size_t i = 0;
+    while (i < len && (data[i] == ' ' || data[i] == '\t' || data[i] == '\r' || data[i] == '\n')) {
+        i++;
+    }
+    if (i >= len || data[i] < '0' || data[i] > '9') {
+        return false;
+    }
+    uint64_t val = 0;
+    while (i < len && data[i] >= '0' && data[i] <= '9') {
+        val = val * 10u + (uint64_t)(data[i] - '0');
+        if (val > (uint64_t)MAX_HOLD_DELAY_MS) {
+            val = (uint64_t)MAX_HOLD_DELAY_MS;
+        }
+        i++;
+    }
+    while (i < len && (data[i] == ' ' || data[i] == '\t' || data[i] == '\r' || data[i] == '\n')) {
+        i++;
+    }
+    if (i != len) {
+        return false;
+    }
+    if (val < (uint64_t)MIN_HOLD_DELAY_MS) {
+        val = (uint64_t)MIN_HOLD_DELAY_MS;
+    }
+    *out_ms = (int32_t)val;
+    return true;
+}
+
+static void maybe_refresh_hold_delay_with_cr(void *cr) {
+    if (cr == NULL || orig_settings_global_get_string == NULL) {
+        return;
+    }
+    int64_t now = now_monotonic_ms();
+    int64_t last = atomic_load_explicit(&g_last_delay_poll_ms, memory_order_relaxed);
+    if (last != 0 && (now - last) < DELAY_POLL_INTERVAL_MS) {
+        return;
+    }
+    if (!atomic_compare_exchange_strong(&g_last_delay_poll_ms, &last, now)) {
+        return;
+    }
+    struct RResRStr dres = orig_settings_global_get_string(
+        cr, SETTINGS_KEY_HOLD_DELAY, sizeof(SETTINGS_KEY_HOLD_DELAY) - 1);
+    int32_t next_ms = DEFAULT_HOLD_DELAY_MS;
+    if (dres.tag == 0) {
+        int32_t parsed = DEFAULT_HOLD_DELAY_MS;
+        if (parse_hold_delay_ms(dres.str.data, dres.str.len, &parsed)) {
+            next_ms = parsed;
+        }
+    }
+    drop_rvec_like(&dres.str, dres.str.vtable);
+    int32_t prev = atomic_exchange(&g_hold_delay_ms, next_ms);
+    if (prev != next_ms) {
+        LOGI("hold delay updated: %dms -> %dms (fallback=%dms)",
+             prev, next_ms, next_ms + HOLD_FALLBACK_EXTRA_MS);
+    }
+}
+
 static struct RResRStr my_settings_global_get_string(void *cr, const char *key, size_t key_len) {
     verify_and_heal_inline_hooks();
     struct RResRStr res = orig_settings_global_get_string(cr, key, key_len);
     if (t_in_read_side_slide &&
-        bytes_eq_cstr((const uint8_t *)key, key_len, "SideSlideHold") &&
-        res.tag == 0 &&
-        bytes_eq_cstr(res.str.data, res.str.len, ENTITY_TYPE_PREV_APP)) {
-        t_saw_quick_switch = true;
+        bytes_eq_cstr((const uint8_t *)key, key_len, "SideSlideHold")) {
+        maybe_refresh_hold_delay_with_cr(cr);
+        if (res.tag == 0 &&
+            bytes_eq_cstr(res.str.data, res.str.len, ENTITY_TYPE_PREV_APP)) {
+            t_saw_quick_switch = true;
+        }
     }
     return res;
 }
@@ -4888,6 +4960,48 @@ static uint8_t my_start_voice_service(const char *func_ptr,
     return 1;
 }
 
+static void apply_custom_hold_delay(void *self) {
+    if (self == NULL || !atomic_load(&g_quick_switch_mode)) {
+        return;
+    }
+    int32_t delay_ms = atomic_load(&g_hold_delay_ms);
+    if (delay_ms < MIN_HOLD_DELAY_MS) {
+        delay_ms = MIN_HOLD_DELAY_MS;
+    } else if (delay_ms > MAX_HOLD_DELAY_MS) {
+        delay_ms = MAX_HOLD_DELAY_MS;
+    }
+    uint64_t pause_ms = (uint64_t)delay_ms;
+    uint64_t fallback_ms = pause_ms + (uint64_t)HOLD_FALLBACK_EXTRA_MS;
+
+    uint8_t *base = (uint8_t *)self;
+    int32_t off = atomic_load_explicit(&g_pause_off_cache, memory_order_relaxed);
+    if (off >= 0) {
+        uint64_t *pair = (uint64_t *)(base + off);
+        if (pair[0] == 50u && (pair[1] == 450u || pair[1] == 600u)) {
+            pair[0] = pause_ms;
+            pair[1] = fallback_ms;
+            return;
+        }
+    }
+
+    static const int32_t kProbeOffsets[] = {
+        0x38, 0x30, 0x40, 0x28, 0x48, 0x20, 0x50, 0x58, 0x60
+    };
+    for (size_t i = 0; i < sizeof(kProbeOffsets) / sizeof(kProbeOffsets[0]); i++) {
+        int32_t cand = kProbeOffsets[i];
+        uint64_t *pair = (uint64_t *)(base + cand);
+        if (pair[0] == 50u && (pair[1] == 450u || pair[1] == 600u)) {
+            atomic_store_explicit(&g_pause_off_cache, cand, memory_order_relaxed);
+            pair[0] = pause_ms;
+            pair[1] = fallback_ms;
+            LOGI("calibrated IntentBallPauseDetector offset=+0x%x (pause=%llums fallback=%llums)",
+                 cand, (unsigned long long)pause_ms, (unsigned long long)fallback_ms);
+            return;
+        }
+    }
+    LOGW("IntentBallPauseDetector duration pair (50, 450/600) not found at self=%p", self);
+}
+
 static void my_pause_reset(void *self) {
     set_morph_target(false);
     if (atomic_load(&g_pending_switch)) {
@@ -4895,6 +5009,7 @@ static void my_pause_reset(void *self) {
         LOGI("pause detector reset -> cleared pending switch");
     }
     orig_pause_reset(self);
+    apply_custom_hold_delay(self);
 }
 
 /* ---------------- Gesture & Teardrop Bubble Render Hooks ---------------- */
