@@ -22,7 +22,7 @@
 - 松手（`ACTION_UP`）后切换回上一个标准应用（跳过 PiP / Freeform 窗口）。
 - 若手势取消（`ACTION_CANCEL`）或向屏幕边缘回拉（pull-back-to-cancel），不会误切换应用。
 - **自定义无极停顿触发时间（`50~2000 ms`，默认 `250 ms`）**：改善原生灵感球路径仅 `50 ms` 容易误触的问题，通过 `Settings.Global.side_slide_prev_app_delay_ms` 免重启即时生效，且不影响原生超级小爱与侧边工具箱。
-  - 内置 **MIUIX 风格离线 WebUI**（支持 KernelSU / KernelSU Next / APatch / KSUWebUI / MMRL），提供 1 ms 无极胶囊滑杆、点击数字直接输入、快速预设与按住手感测试区；Magisk 用户另附 **`action.sh`** 一键循环切换预设。
+  - 内置 **MIUIX × WebGL2 液态玻璃离线 WebUI**（支持 KernelSU / KernelSU Next / APatch / KSUWebUI / MMRL），提供 1 ms 无极胶囊滑杆、点击数字直接输入、快速预设、按住手感测试区、系统完整版本实时读取、主题／关于子页面与预测性返回手势；Magisk 用户另附 **`action.sh`** 一键循环切换预设。
 - 停顿时在展开的黑色返回手势气泡内显示 MIUI 10 风格的上个应用圆角矩形（squircle）图标预览，配合平滑淡入/弹出动画与 8 项 LRU 位图缓存。
   - 完整图标加载管线：支持 MIUI 主题图标（`miui_mod_icons`）、`TaskDescription` 内存图标、位图 PNG/WebP/JPEG、`<adaptive-icon>`、嵌套 `<inset>`/`<scale>`/`<bitmap>`/`<shape>`/`<layer-list>`/`<selector>`/`<color>`、纯 `<vector>` 矢量 XML（通过 `RustCanvas_init_raster` + `Path_*` 离屏绘制）以及 split APK（`SafeOwnedAssetManager` + `Resources_with_configuration`）。
 - **【实验性功能／未经实机测试】** 针对超级小爱（`com.miui.voiceassist`）或手机管家（`com.miui.securitycenter`）版本较旧而隐藏“侧滑停顿呼出功能”的澎湃 OS 4 Rust 桌面机型，尝试通过绕过 `ShortcutKeyWakeUpVersion` / `support_slide_side_hold` 门槛并回退至 `com.miui.home` 的 `entity_config.xml` 来强制解锁选项（尚未在旧版系统 App 环境下实机测试）。
@@ -108,7 +108,16 @@ python3 build.py
 
 ## 致谢
 
-- [Dr-TSNG/ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext)（`zygisk_next_api.h` 与 HyOS Runtime API）
+- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)（Apache-2.0 — MIUIX 设计规范、组件与悬浮底栏视觉准则）
+- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（Apache-2.0 — 液态玻璃折射／色散／高光 Shader 与弹簧阻尼物理，已移植为 WebGL2）
+- [tiann/KernelSU](https://github.com/tiann/KernelSU)（GPL-3.0 — WebUI Shell 桥接、安全边距、预测性返回栈与外层液态玻璃参数）
+- [1812z/HyperIsland](https://github.com/1812z/HyperIsland)（GPL-3.0 — 悬浮胶囊比例与拖动形变手感参考，未包含源码）
+- [LSPosed/LSPosed](https://github.com/LSPosed/LSPosed)（仅界面排版灵感参考，未包含源码或二进制文件）
+- [Dr-TSNG/ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext)（HyOS Runtime API v1 运行时兼容）
+
+完整版权声明与第三方许可信息请参阅 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt)。
+
+> **免责声明**：本项目为独立开发的开源项目，与小米科技（Xiaomi / HyperOS / MIUI）无任何关联或赞助关系。
 
 ## 许可证
 

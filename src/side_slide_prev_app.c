@@ -1,3 +1,18 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 KonAyame774
+ *
+ * HyperOS Side Slide Prev App — native Zygisk Next HyOS Runtime module.
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
 #define _GNU_SOURCE
 #include <android/dlext.h>
 #include <android/log.h>
@@ -18,7 +33,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "zygisk_next_api.h"
+#include "zn_hyos_abi.h"
 
 #define LOG_TAG "SideSlidePrevApp"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)

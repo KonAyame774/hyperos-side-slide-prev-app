@@ -22,7 +22,7 @@ A **Zygisk Next HyOS Runtime** module for the **HyperOS 4 Rust/Flutter launcher 
 - Switches to the previous standard app task upon finger release (`ACTION_UP`), skipping PiP and Freeform windows.
 - Does not switch when the gesture is cancelled (`ACTION_CANCEL`) or pulled back toward the screen edge (pull-back-to-cancel).
 - **Customizable stepless hold delay (`50~2000 ms`, default `250 ms`)**: replaces HyperOS's ultra-twitchy `50 ms` IntentBall pause threshold with a tunable delay (live zero-reboot reload via `Settings.Global.side_slide_prev_app_delay_ms`) without affecting native XiaoAi or Sidebar timings.
-  - Includes a built-in **MIUIX-styled offline WebUI** (for KernelSU / KernelSU Next / APatch / KSUWebUI / MMRL) with a 1 ms stepless capsule slider, direct numeric input, quick presets, and an interactive press-and-hold feel tester, plus **`action.sh`** preset cycling for Magisk.
+  - Includes a built-in **MIUIX × WebGL2 Liquid Glass offline WebUI** (for KernelSU / KernelSU Next / APatch / KSUWebUI / MMRL) with a 1 ms stepless capsule slider, direct numeric input, quick presets, interactive feel tester, live system version readout, Theme & About sub-pages, and Predictive Back gesture support, plus **`action.sh`** preset cycling for Magisk.
 - Displays a MIUI 10-style rounded squircle preview of the previous app's icon inside the expanded back-gesture teardrop bubble during hold, with smooth crossfade/pop-in animation and an 8-entry LRU bitmap cache.
   - Full icon loading pipeline supporting MIUI themed icons (`miui_mod_icons`), `TaskDescription` in-memory icons, raster PNG/WebP/JPEG, `<adaptive-icon>`, nested `<inset>`/`<scale>`/`<bitmap>`/`<shape>`/`<layer-list>`/`<selector>`/`<color>`, pure `<vector>` XMLs (rasterized offscreen via `RustCanvas_init_raster` + `Path_*`), and split APKs (`SafeOwnedAssetManager` + `Resources_with_configuration`).
 - **[Experimental / Untested]** Attempts to unlock the hidden **Side-slide and hold** menu on HyperOS 4 Rust launcher devices with older XiaoAi (`com.miui.voiceassist`) or Security Center (`com.miui.securitycenter`) APKs by bypassing the `ShortcutKeyWakeUpVersion` / `support_slide_side_hold` meta-data gate and falling back to `com.miui.home`'s `entity_config.xml` (not yet live-tested on old-app devices).
@@ -109,7 +109,16 @@ Outputs are written to `dist/hyperos-side-slide-prev-app-v*.zip` and `dist/SHA25
 
 ## Credits
 
-- [Dr-TSNG/ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext) (`zygisk_next_api.h` & HyOS Runtime API)
+- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix) (Apache-2.0 — MIUIX design tokens, components, and floating bar conventions)
+- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) (Apache-2.0 — Liquid Glass refraction/dispersion/highlight shaders and damped drag physics adapted to WebGL2)
+- [tiann/KernelSU](https://github.com/tiann/KernelSU) (GPL-3.0 — WebUI bridge, edge-to-edge insets, predictive back stack, and floating glass bar parameters)
+- [1812z/HyperIsland](https://github.com/1812z/HyperIsland) (GPL-3.0 — capsule proportion and drag-feel reference; no code included)
+- [LSPosed/LSPosed](https://github.com/LSPosed/LSPosed) (UI layout inspiration only; no code or binaries included)
+- [Dr-TSNG/ZygiskNext](https://github.com/Dr-TSNG/ZygiskNext) (HyOS Runtime API v1 interoperability)
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) for full copyright notices and license details.
+
+> **Disclaimer**: This is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Xiaomi Inc. (HyperOS / MIUI).
 
 ## License
 

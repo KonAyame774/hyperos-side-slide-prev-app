@@ -161,6 +161,11 @@ def package_zip(so_path: Path, version: str) -> Path:
 
         write_zip_entry(zf, f"lib/arm64-v8a/{SO_NAME}", so_path.read_bytes(), 0o100644)
 
+        for legal_rel in ("LICENSE", "THIRD_PARTY_NOTICES.md", "LICENSES/Apache-2.0.txt"):
+            legal_path = ROOT / legal_rel
+            if legal_path.is_file():
+                write_zip_entry(zf, legal_rel, legal_path.read_bytes(), 0o100644)
+
     sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     so_sha256 = hashlib.sha256(so_path.read_bytes()).hexdigest()
     sums_path = DIST_DIR / "SHA256SUMS.txt"
