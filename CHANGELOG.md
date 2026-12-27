@@ -1,6 +1,6 @@
 # Changelog
 
-## v2.4.0
+## v2.4
 
 ### English
 - **Toggleable Previous-App Icon Preview (v1.0 Classic Arrow Mode)**:
@@ -23,7 +23,7 @@
 - **WebUI 同步支持（`webroot/index.html`）**：
   - 在 **调整 → 快速操作** 与 **设置 → 模块与交互** 同步加入三语「显示上一个应用图标」开关（静默切换无弹窗，启动／刷新自动读取系统状态，重置全部时恢复开启），并在手感模拟测试区实时呈现对应外观。
 
-## v2.3.0
+## v2.3
 
 ### English
 - **Redesigned MIUIX × WebGL2 Liquid Glass Offline WebUI (`webroot/index.html`)**:
