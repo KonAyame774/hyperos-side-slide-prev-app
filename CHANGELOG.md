@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.3.1
+
+### English
+- **True Android Native Predictive Back Support (`webroot/index.html`)**:
+  - Completely removed the custom JavaScript edge-swipe simulator (`pb-underlay` / `pb-edge-pill` / `pointerdown` edge interception) so all edge-back gestures are handled 100% natively by Android OS and Chromium.
+  - Kept top-level dock tabs (`Home` / `Tuning` / `Settings`) at History depth `0` (`webView.canGoBack() == false`) so Android's native OS predictive back animation (shrinking WebUI back to KernelSU / Home) works directly from any main tab.
+  - Fixed `history.pushState()` timing on sub-pages (`Theme` / `About`) and dialogs to run **before** DOM mutations so Chromium `BackForwardTransitions` captures accurate departing-page snapshots, and added `PopStateEvent.hasUAVisualTransition` detection to prevent duplicate slide animations.
+
+### 繁體中文
+- **修正為純 Android 原生預測性返回手勢支援（`webroot/index.html`）**：
+  - 徹底移除自製的 JavaScript 邊緣橫滑模擬（`pb-underlay`、`pb-edge-pill` 與邊緣手勢攔截），所有邊緣返回手勢改由 Android 系統與瀏覽器 100% 原生接管。
+  - 主分頁（首頁／調整／設定）維持歷史深度 `0`（`webView.canGoBack() == false`），在任一主分頁側滑皆可直接觸發 Android 原生系統級預測性返回動畫（退回 KernelSU / 桌面）。
+  - 修正進入子頁面（主題／關於）與彈窗時的 `history.pushState()` 時機（改在 DOM 更新**之前**執行，讓 Chromium `BackForwardTransitions` 正確擷取上一頁快照），並加入 `PopStateEvent.hasUAVisualTransition` 判斷避免重複播放過場動畫。
+
+### 简体中文
+- **修正为纯 Android 原生预测性返回手势支持（`webroot/index.html`）**：
+  - 彻底移除自制的 JavaScript 边缘横滑模拟（`pb-underlay`、`pb-edge-pill` 与边缘手势拦截），所有边缘返回手势改由 Android 系统与浏览器 100% 原生接管。
+  - 主分页（首页／调整／设置）维持历史深度 `0`（`webView.canGoBack() == false`），在任一主分页侧滑均可直接触发 Android 原生系统级预测性返回动画（退回 KernelSU / 桌面）。
+  - 修正进入子页面（主题／关于）与弹窗时的 `history.pushState()` 时机（改为在 DOM 更新**之前**执行，使 Chromium `BackForwardTransitions` 正确截取上一页快照），并加入 `PopStateEvent.hasUAVisualTransition` 判断避免重复播放过渡动画。
+
 ## v2.3
 
 ### English

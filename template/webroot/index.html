@@ -1022,92 +1022,6 @@
     transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
-
-  /* =====================================================================
-     Android 15-17 / MIUIX Predictive Back Gesture Layers
-     ===================================================================== */
-  .pb-underlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    background: var(--bg);
-    overflow: hidden;
-    pointer-events: none;
-    display: none;
-  }
-  .pb-underlay.active { display: block; }
-  .pb-underlay-inner {
-    max-width: 520px;
-    margin: 0 auto;
-    padding: calc(var(--safe-top) + 52px) 12px calc(114px + var(--safe-bottom));
-    will-change: transform, opacity;
-  }
-  .pb-underlay-scrim {
-    position: absolute;
-    inset: 0;
-    background: #000000;
-    opacity: 0;
-    pointer-events: none;
-  }
-  body.pb-dragging {
-    overflow: hidden;
-  }
-  body.pb-dragging .topbar-sticky {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.12s ease;
-  }
-  body.pb-dragging .page {
-    position: relative;
-    z-index: 4;
-    background: var(--bg);
-    min-height: 100vh;
-    overflow: hidden;
-    will-change: transform, border-radius;
-  }
-  .pb-page-pop {
-    animation: pbPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  @keyframes pbPopIn {
-    from { opacity: 0.55; transform: scale(0.95); }
-    to   { opacity: 1; transform: scale(1); }
-  }
-
-  .pb-edge-pill {
-    position: fixed;
-    top: 50%;
-    z-index: 98;
-    width: 44px;
-    height: 44px;
-    border-radius: 999px;
-    display: grid;
-    place-items: center;
-    pointer-events: none;
-    opacity: 0;
-    background: var(--dock-bg);
-    color: var(--text);
-    border: 1px solid var(--divider);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
-    backdrop-filter: blur(14px) saturate(160%);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    will-change: transform, opacity;
-    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
-  }
-  .pb-edge-pill.armed {
-    background: var(--accent);
-    color: #FFFFFF;
-    border-color: transparent;
-    box-shadow: 0 10px 26px rgba(41, 126, 255, 0.42);
-  }
-  .pb-edge-pill svg {
-    width: 20px;
-    height: 20px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 2.3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
 </style>
 </head>
 <body>
@@ -1161,7 +1075,7 @@
         </div>
         <div class="row-body">
           <div class="row-title" data-i18n="infoMod">模組版本</div>
-          <div class="row-sub" id="infoModVal">v2.3 (230) · Side Slide Prev App</div>
+          <div class="row-sub" id="infoModVal">v2.3.1 (231) · Side Slide Prev App</div>
         </div>
       </div>
 
@@ -1412,7 +1326,7 @@
         </div>
         <div class="row-body">
           <div class="row-title" data-i18n="optPredictiveBack">預測性返回手勢</div>
-          <div class="row-sub" data-i18n="optPredictiveBackSub">啟用預測性返回手勢支援（邊緣橫滑預覽上一頁並同步系統返回堆疊）</div>
+          <div class="row-sub" data-i18n="optPredictiveBackSub">啟用 Android 原生返回堆疊支援（相容系統與瀏覽器預測性返回手勢）</div>
         </div>
         <button class="miuix-switch" id="swPredictiveBack" role="switch" aria-checked="true" aria-label="Predictive Back"></button>
       </div>
@@ -1567,7 +1481,7 @@
         </div>
         <div class="row-body">
           <div class="row-title">Side Slide Prev App</div>
-          <div class="row-sub" id="aboutModVer">v2.3 (230) · KonAyame774/hyperos-side-slide-prev-app</div>
+          <div class="row-sub" id="aboutModVer">v2.3.1 (231) · KonAyame774/hyperos-side-slide-prev-app</div>
         </div>
         <svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </a>
@@ -1731,15 +1645,6 @@
   </div>
 </div>
 
-<!-- Predictive Back Underlay Preview & Edge Indicator Pill -->
-<div class="pb-underlay" id="pbUnderlay" aria-hidden="true">
-  <div class="pb-underlay-inner" id="pbUnderlayInner"></div>
-  <div class="pb-underlay-scrim" id="pbUnderlayScrim"></div>
-</div>
-<div class="pb-edge-pill" id="pbEdgePill" aria-hidden="true">
-  <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-</div>
-
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1797,7 +1702,7 @@
       optBlur: '模糊', optBlurSub: '啟用頂部及底部欄的模糊效果',
       optFloat: '懸浮底部欄', optFloatSub: '使用懸浮膠囊底部欄',
       optLiquid: '液態玻璃', optLiquidSub: '為懸浮底部欄啟用液態玻璃效果',
-      optPredictiveBack: '預測性返回手勢', optPredictiveBackSub: '啟用預測性返回手勢支援（邊緣橫滑預覽上一頁並同步系統返回堆疊）',
+      optPredictiveBack: '預測性返回手勢', optPredictiveBackSub: '啟用 Android 原生返回堆疊支援（相容系統與瀏覽器預測性返回手勢）',
       optRefract: '水滴折射強度', optRefractSub: '即時調整原版 Shader refractionHeight 與 refractionAmount',
       optDisp: '七色光譜色散', optDispSub: '即時調整原版 7 通道彩虹稜鏡色散（chromaticAberration）',
       setEnable: '啟用側滑停頓返回上個應用',
@@ -1872,7 +1777,7 @@
       optBlur: '模糊', optBlurSub: '启用顶部及底部栏的模糊效果',
       optFloat: '悬浮底部栏', optFloatSub: '使用悬浮胶囊底部栏',
       optLiquid: '液态玻璃', optLiquidSub: '为悬浮底部栏启用液态玻璃效果',
-      optPredictiveBack: '预测性返回手势', optPredictiveBackSub: '启用预测性返回手势支持（边缘横滑预览上一页并同步系统返回栈）',
+      optPredictiveBack: '预测性返回手势', optPredictiveBackSub: '启用 Android 原生返回栈支持（兼容系统与浏览器预测性返回手势）',
       optRefract: '水滴折射强度', optRefractSub: '实时调整原版 Shader refractionHeight 与 refractionAmount',
       optDisp: '七色光谱色散', optDispSub: '实时调整原版 7 通道彩虹棱镜色散（chromaticAberration）',
       setEnable: '启用侧滑停顿返回上个应用',
@@ -1947,7 +1852,7 @@
       optBlur: 'Blur', optBlurSub: 'Enable top and bottom bar progressive blur',
       optFloat: 'Floating Bottom Bar', optFloatSub: 'Use floating capsule bottom bar',
       optLiquid: 'Liquid Glass', optLiquidSub: 'Enable Liquid Glass effect for the floating bottom bar',
-      optPredictiveBack: 'Predictive Back Gesture', optPredictiveBackSub: 'Enable edge-swipe page preview & system back history stack',
+      optPredictiveBack: 'Predictive Back Gesture', optPredictiveBackSub: 'Sync browser history stack with Android native predictive back gesture',
       optRefract: 'Lens Refraction', optRefractSub: 'Live Kyant0 shader refractionHeight & refractionAmount',
       optDisp: '7-Band Dispersion', optDispSub: 'Live 7-channel prismatic chromatic aberration',
       setEnable: 'Enable QuickSwitchLastApp',
@@ -3323,6 +3228,13 @@
     const oldIdx = state.tab;
     const changed = oldIdx !== idx;
     const prevScrollY = window.scrollY;
+
+    // Push/unwind History API BEFORE mutating DOM so Chromium BackForwardTransitions
+    // snapshots the departing page cleanly rather than the incoming page.
+    if (changed && !opts.fromPop) {
+      onTabHistoryNavigate(idx, oldIdx);
+    }
+
     state.tab = idx;
     if (idx < DOCK_COUNT) state.lastDockTab = idx;
     const dockIdx = idx < DOCK_COUNT ? idx : state.lastDockTab;
@@ -3341,9 +3253,6 @@
       updateTopBarCollapse();
       if (!opts.skipSlide) {
         runTabSlideTransition(oldIdx, idx, prevScrollY);
-      }
-      if (!opts.fromPop) {
-        onTabHistoryNavigate(idx);
       }
     }
     if (idx === 1) delaySliderCtrl.render(state.delayMs);
@@ -3632,7 +3541,14 @@
     document.getElementById('swLiquid').setAttribute('aria-checked', String(state.liquid));
     document.getElementById('swPredictiveBack').setAttribute('aria-checked', String(state.predictiveBack));
     document.getElementById('swHaptic').setAttribute('aria-checked', String(state.haptic));
-    if (!state.predictiveBack) unwindHistoryToRoot();
+    if (!state.predictiveBack) {
+      unwindHistoryToRoot(state.tab);
+    } else if (state.tab >= DOCK_COUNT && historyDepth === 0) {
+      const parentTab = state.lastDockTab < DOCK_COUNT ? state.lastDockTab : 2;
+      try { history.replaceState({ kind: 'tab', tab: parentTab, dialog: null, depth: 0 }, '', `#tab=${parentTab}`); } catch {}
+      navStack = [parentTab, state.tab];
+      pushHistoryState('tab', state.tab, null);
+    }
 
     const miniDock = document.getElementById('miniDock');
     miniDock.classList.toggle('flat', !state.floating);
@@ -3834,12 +3750,15 @@
     else animateToTab(1, true);
   });
   document.getElementById('btnTopBack').addEventListener('click', () => {
-    const target = getBackTargetTab() ?? state.lastDockTab ?? 0;
+    const target = getBackTargetTab() ?? 2;
     if (historyDepth > 0 && state.predictiveBack) {
-      try { history.back(); } catch { animateToTab(target, true, { fromPop: true, animatePop: true }); }
+      try { history.back(); } catch {
+        navStack = [target];
+        animateToTab(target, false, { fromPop: true });
+      }
     } else {
-      if (navStack.length > 1) navStack.pop();
-      animateToTab(target, true, { fromPop: true, animatePop: true });
+      navStack = [target];
+      animateToTab(target, false, { fromPop: true });
     }
     vibrate(8);
   });
@@ -3891,21 +3810,25 @@
   const langDialog = document.getElementById('langDialog');
 
   /* =====================================================================
-     9. Predictive Back Gesture Engine (History Stack + 120fps Edge Preview)
-        - Syncs real History API states for KernelSU WebView `webCanGoBack`
-          and Android 14-17 Chrome Predictive Back
-        - Interactive near-edge horizontal swipe shrinks current page into a
-          rounded card revealing the previous tab underneath (or scales down
-          open modal dialogs) with MIUIX edge back pill & haptic threshold
+     9. Android Native Predictive Back Integration (Pure History API)
+        - Zero fake JS edge-swipe interception: 100% delegated to Android OS
+          and Chromium native Back-Forward Transitions.
+        - Top-level dock tabs (0..2) stay at depth 0 (`webView.canGoBack() == false`)
+          so Android OS native predictive back (Back-to-KernelSU / Back-to-Home)
+          runs unimpeded from any main tab.
+        - Sub-pages (Theme / About) and open modals push a real History entry
+          BEFORE mutating DOM so Chromium snapshots the departing page accurately,
+          and `popstate` checks `event.hasUAVisualTransition` to avoid double animation.
      ===================================================================== */
   let navStack = [0];
   let historyDepth = 0;
   let suppressPopCount = 0;
+  let pendingRootTab = null;
   let openDialogKey = null;
 
   function initHistoryRoot() {
     try { history.replaceState({ kind: 'tab', tab: state.tab, dialog: null, depth: 0 }, '', `#tab=${state.tab}`); } catch {}
-    navStack = state.tab === 0 ? [0] : [0, state.tab];
+    navStack = state.tab < DOCK_COUNT ? [state.tab] : [state.lastDockTab, state.tab];
     historyDepth = 0;
   }
 
@@ -3916,32 +3839,40 @@
     try { history.pushState({ kind, tab, dialog, depth: historyDepth }, '', hash); } catch {}
   }
 
-  function unwindHistoryToRoot() {
+  function unwindHistoryToRoot(targetTab = state.tab) {
     if (historyDepth > 0) {
       const steps = historyDepth;
       historyDepth = 0;
-      navStack = [0];
+      pendingRootTab = targetTab;
       suppressPopCount += 1;
-      try { history.go(-steps); } catch {}
+      try { history.go(-steps); } catch {
+        pendingRootTab = null;
+        try { history.replaceState({ kind: 'tab', tab: targetTab, dialog: null, depth: 0 }, '', `#tab=${targetTab}`); } catch {}
+      }
     } else {
-      navStack = [0];
+      try { history.replaceState({ kind: 'tab', tab: targetTab, dialog: null, depth: 0 }, '', `#tab=${targetTab}`); } catch {}
     }
   }
 
-  function onTabHistoryNavigate(idx) {
-    if (!state.predictiveBack) {
+  function onTabHistoryNavigate(idx, oldIdx) {
+    if (idx < DOCK_COUNT) {
       navStack = [idx];
+      unwindHistoryToRoot(idx);
       return;
     }
-    if (idx === 0) {
-      unwindHistoryToRoot();
-    } else {
-      if (navStack[navStack.length - 1] !== idx) {
-        navStack.push(idx);
-        if (navStack.length > 8) navStack.splice(1, navStack.length - 8);
-        pushHistoryState('tab', idx, null);
-      }
+    const parentTab = oldIdx < DOCK_COUNT ? oldIdx : state.lastDockTab;
+    navStack = [parentTab, idx];
+    if (!state.predictiveBack) return;
+    if (historyDepth === 0) {
+      try { history.replaceState({ kind: 'tab', tab: parentTab, dialog: null, depth: 0 }, '', `#tab=${parentTab}`); } catch {}
     }
+    pushHistoryState('tab', idx, null);
+  }
+
+  function getBackTargetTab() {
+    if (navStack.length > 1) return navStack[navStack.length - 2];
+    if (state.tab >= DOCK_COUNT) return state.lastDockTab < DOCK_COUNT ? state.lastDockTab : 2;
+    return null;
   }
 
   function getDialogEl(key) {
@@ -3975,27 +3906,19 @@
   function openDialog(key) {
     const el = getDialogEl(key);
     if (!el) return;
+    pushHistoryState('dialog', state.tab, key);
     openDialogKey = key;
-    el.style.transition = '';
-    el.style.opacity = '';
-    const card = el.querySelector('.miuix-dialog, .miuix-dropdown-menu');
-    if (card) { card.style.transition = ''; card.style.transform = ''; }
     if (key === 'lang') {
       positionLangPopup();
       rowLangEl.classList.add('dropdown-open');
     }
     el.classList.add('open');
-    pushHistoryState('dialog', state.tab, key);
   }
 
   function closeDialog(key, fromPop = false) {
     const el = getDialogEl(key);
     if (!el) return;
     el.classList.remove('open');
-    el.style.transition = '';
-    el.style.opacity = '';
-    const card = el.querySelector('.miuix-dialog, .miuix-dropdown-menu');
-    if (card) { card.style.transition = ''; card.style.transform = ''; }
     if (key === 'lang' && rowLangEl) rowLangEl.classList.remove('dropdown-open');
     if (openDialogKey === key) openDialogKey = null;
     if (!fromPop && state.predictiveBack && historyDepth > 0 && history.state && history.state.kind === 'dialog') {
@@ -4009,9 +3932,14 @@
   window.addEventListener('popstate', (e) => {
     if (suppressPopCount > 0) {
       suppressPopCount--;
+      if (pendingRootTab !== null) {
+        const rt = pendingRootTab;
+        pendingRootTab = null;
+        try { history.replaceState({ kind: 'tab', tab: rt, dialog: null, depth: 0 }, '', `#tab=${rt}`); } catch {}
+      }
       return;
     }
-    const st = (e.state && typeof e.state === 'object') ? e.state : { kind: 'tab', tab: 0, dialog: null, depth: 0 };
+    const st = (e.state && typeof e.state === 'object') ? e.state : { kind: 'tab', tab: state.lastDockTab, dialog: null, depth: 0 };
     historyDepth = typeof st.depth === 'number' ? st.depth : Math.max(0, historyDepth - 1);
 
     if (openDialogKey && st.kind !== 'dialog') {
@@ -4020,14 +3948,12 @@
       return;
     }
 
-    const targetTab = clamp(typeof st.tab === 'number' ? st.tab : 0, 0, 4);
-    while (navStack.length > 1 && navStack[navStack.length - 1] !== targetTab) navStack.pop();
-    if (navStack[navStack.length - 1] !== targetTab) {
-      navStack = targetTab === 0 ? [0] : [0, targetTab];
-    }
+    const targetTab = clamp(typeof st.tab === 'number' ? st.tab : state.lastDockTab, 0, 4);
+    navStack = targetTab < DOCK_COUNT ? [targetTab] : [state.lastDockTab, targetTab];
 
     if (targetTab !== state.tab) {
-      animateToTab(targetTab, true, { fromPop: true, animatePop: !pb.committing });
+      const uaTransition = Boolean(e.hasUAVisualTransition);
+      animateToTab(targetTab, false, { fromPop: true, skipSlide: uaTransition });
       vibrate(8);
     }
   });
@@ -4059,272 +3985,6 @@
       vibrate(8);
     });
   });
-
-  // Interactive Edge-Swipe Predictive Back Gesture Controller
-  const pbUnderlay = document.getElementById('pbUnderlay');
-  const pbUnderlayInner = document.getElementById('pbUnderlayInner');
-  const pbUnderlayScrim = document.getElementById('pbUnderlayScrim');
-  const pbEdgePill = document.getElementById('pbEdgePill');
-  const pageEl = document.querySelector('.page');
-
-  const pb = {
-    pointerId: null,
-    edge: null,      // 'left' | 'right'
-    mode: null,      // 'tab' | 'dialog'
-    targetTab: 0,
-    startX: 0,
-    startY: 0,
-    lastX: 0,
-    lastTs: 0,
-    vel: 0,
-    raw: 0,
-    active: false,
-    armed: false,
-    settling: false,
-    committing: false,
-  };
-
-  function getBackTargetTab() {
-    if (navStack.length > 1) return navStack[navStack.length - 2];
-    return state.tab !== 0 ? 0 : null;
-  }
-
-  function mountUnderlayTab(targetIdx) {
-    pbUnderlayInner.innerHTML = '';
-    const srcPanel = document.querySelector(`.tab-panel[data-tab="${targetIdx}"]`);
-    if (srcPanel) {
-      const clone = srcPanel.cloneNode(true);
-      clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-      clone.classList.remove('leaving', 'entering');
-      clone.classList.add('active');
-      clone.style.cssText = '';
-      pbUnderlayInner.appendChild(clone);
-    }
-    pbUnderlay.classList.add('active');
-  }
-
-  function applyPredictiveVisuals(raw, dy, fingerY, edge, mode) {
-    const p = 1 - Math.pow(1 - clamp(raw, 0, 1), 1.65);
-    const dir = edge === 'left' ? 1 : -1;
-    const yShift = clamp(dy * 0.18, -22, 22) * p;
-    const armed = raw >= 0.28;
-
-    // Position & animate MIUIX edge back arrow pill
-    const pillSlide = lerp(-24, 18, p);
-    const pillScale = lerp(0.62, armed ? 1.08 : 0.96, p);
-    const pillY = clamp(fingerY, 96, (window.innerHeight || 800) - 120);
-    pbEdgePill.style.top = pillY + 'px';
-    pbEdgePill.style.left = edge === 'left' ? '0px' : 'auto';
-    pbEdgePill.style.right = edge === 'right' ? '0px' : 'auto';
-    pbEdgePill.style.opacity = clamp(raw * 3.8, 0, 1).toFixed(3);
-    pbEdgePill.style.transform = `translate3d(${(dir * pillSlide).toFixed(1)}px, -50%, 0) scale(${pillScale.toFixed(3)})`;
-    pbEdgePill.classList.toggle('armed', armed);
-    const svg = pbEdgePill.querySelector('svg');
-    if (svg) svg.style.transform = edge === 'left' ? 'rotate(180deg)' : '';
-
-    if (mode === 'dialog') {
-      const dlgScrim = getDialogEl(openDialogKey);
-      const dlgCard = dlgScrim ? dlgScrim.querySelector('.miuix-dialog, .miuix-dropdown-menu') : null;
-      if (dlgScrim && dlgCard) {
-        dlgScrim.style.transition = 'none';
-        dlgCard.style.transition = 'none';
-        dlgScrim.style.opacity = (1 - 0.55 * p).toFixed(3);
-        dlgCard.style.transform = `translate3d(${(dir * 34 * p).toFixed(1)}px, ${yShift.toFixed(1)}px, 0) scale(${(1 - 0.14 * p).toFixed(4)})`;
-      }
-      return;
-    }
-
-    // Exact Android 15-17 / MIUIX Predictive Back foreground card shrink + rounded corners
-    const fgScale = 1 - 0.13 * p;
-    const fgX = dir * 48 * p;
-    const fgRad = 28 * p;
-    pageEl.style.transition = 'none';
-    const pivotY = window.scrollY + (window.innerHeight || 800) * 0.5;
-    pageEl.style.transformOrigin = `${edge === 'left' ? '68%' : '32%'} ${pivotY.toFixed(0)}px`;
-    pageEl.style.transform = `translate3d(${fgX.toFixed(1)}px, ${yShift.toFixed(1)}px, 0) scale(${fgScale.toFixed(4)})`;
-    pageEl.style.borderRadius = fgRad.toFixed(1) + 'px';
-    pageEl.style.boxShadow = `0 22px 58px rgba(0, 0, 0, ${(0.46 * p).toFixed(3)})`;
-
-    // Underlay previous page parallax reveal
-    const bgScale = 0.94 + 0.06 * p;
-    const bgX = -dir * 20 * (1 - p);
-    pbUnderlayInner.style.transition = 'none';
-    pbUnderlayInner.style.transform = `translate3d(${bgX.toFixed(1)}px, 0, 0) scale(${bgScale.toFixed(4)})`;
-    pbUnderlayScrim.style.transition = 'none';
-    pbUnderlayScrim.style.opacity = (0.38 * (1 - p)).toFixed(3);
-  }
-
-  function cleanupPredictiveVisuals() {
-    document.body.classList.remove('pb-dragging');
-    pbUnderlay.classList.remove('active');
-    pbUnderlayInner.innerHTML = '';
-    pbUnderlayInner.style.transition = '';
-    pbUnderlayInner.style.transform = '';
-    pbUnderlayScrim.style.transition = '';
-    pbUnderlayScrim.style.opacity = '';
-    pageEl.style.transition = '';
-    pageEl.style.transformOrigin = '';
-    pageEl.style.transform = '';
-    pageEl.style.borderRadius = '';
-    pageEl.style.boxShadow = '';
-    pbEdgePill.style.opacity = '0';
-    pbEdgePill.classList.remove('armed');
-    pb.active = false;
-    pb.armed = false;
-    pb.settling = false;
-    pb.committing = false;
-    pb.pointerId = null;
-  }
-
-  document.addEventListener('pointerdown', (e) => {
-    if (!state.predictiveBack || !e.isPrimary || pb.settling || anim.dragging) return;
-    if (e.pointerType === 'mouse' && e.buttons !== 1) return;
-    if (e.target && e.target.closest && e.target.closest('.floating-dock, .miuix-slider, #testerStage, input, textarea, [data-no-pb]')) return;
-
-    const hasDialog = Boolean(openDialogKey);
-    const backTab = hasDialog ? null : getBackTargetTab();
-    if (!hasDialog && backTab === null) return;
-
-    const vw = window.innerWidth || 400;
-    const EDGE_W = 58;
-    const edge = e.clientX <= EDGE_W ? 'left' : (e.clientX >= vw - EDGE_W ? 'right' : null);
-    if (!edge) return;
-
-    pb.pointerId = e.pointerId;
-    pb.edge = edge;
-    pb.mode = hasDialog ? 'dialog' : 'tab';
-    pb.targetTab = backTab ?? 0;
-    pb.startX = e.clientX;
-    pb.startY = e.clientY;
-    pb.lastX = e.clientX;
-    pb.lastTs = performance.now();
-    pb.vel = 0;
-    pb.raw = 0;
-    pb.active = false;
-    pb.armed = false;
-  }, { passive: true });
-
-  document.addEventListener('pointermove', (e) => {
-    if (pb.pointerId === null || e.pointerId !== pb.pointerId || pb.settling) return;
-    const dx = e.clientX - pb.startX;
-    const dy = e.clientY - pb.startY;
-    const inward = pb.edge === 'left' ? dx : -dx;
-
-    if (!pb.active) {
-      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
-        pb.pointerId = null;
-        return;
-      }
-      if (inward > 10 && inward > Math.abs(dy) * 1.25) {
-        pb.active = true;
-        if (pb.mode === 'tab') {
-          mountUnderlayTab(pb.targetTab);
-          document.body.classList.add('pb-dragging');
-        }
-      } else {
-        return;
-      }
-    }
-
-    const now = performance.now();
-    const dt = Math.max(now - pb.lastTs, 8);
-    const stepInward = pb.edge === 'left' ? (e.clientX - pb.lastX) : (pb.lastX - e.clientX);
-    const instVel = stepInward / dt;
-    pb.vel = pb.vel * 0.45 + instVel * 0.55;
-    pb.lastX = e.clientX;
-    pb.lastTs = now;
-
-    pb.raw = clamp(inward / 320, 0, 1);
-    const nextArmed = pb.raw >= 0.28;
-    if (nextArmed !== pb.armed) {
-      pb.armed = nextArmed;
-      vibrate(nextArmed ? 9 : 4);
-    }
-    applyPredictiveVisuals(pb.raw, dy, e.clientY, pb.edge, pb.mode);
-  }, { passive: true });
-
-  function finishPredictiveBack(e) {
-    if (pb.pointerId === null || (e && e.pointerId !== pb.pointerId)) return;
-    if (!pb.active) {
-      pb.pointerId = null;
-      return;
-    }
-
-    const freshFlick = (performance.now() - pb.lastTs) < 85 && pb.vel > 0.65 && pb.raw > 0.20;
-    const commit = e && e.type === 'pointerup' && (pb.armed || freshFlick);
-    const dir = pb.edge === 'left' ? 1 : -1;
-    pb.settling = true;
-    pbEdgePill.style.opacity = '0';
-
-    if (pb.mode === 'dialog') {
-      const key = openDialogKey;
-      const dlgScrim = getDialogEl(key);
-      const dlgCard = dlgScrim ? dlgScrim.querySelector('.miuix-dialog, .miuix-dropdown-menu') : null;
-      if (commit && dlgScrim && dlgCard) {
-        dlgScrim.style.transition = 'opacity 0.17s ease';
-        dlgCard.style.transition = 'transform 0.17s cubic-bezier(0.22, 1, 0.36, 1)';
-        dlgScrim.style.opacity = '0';
-        dlgCard.style.transform = `translate3d(${dir * 72}px, 16px, 0) scale(0.84)`;
-        vibrate(10);
-        setTimeout(() => {
-          closeDialog(key, false);
-          cleanupPredictiveVisuals();
-        }, 175);
-      } else if (dlgScrim && dlgCard) {
-        dlgScrim.style.transition = 'opacity 0.2s ease';
-        dlgCard.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
-        dlgScrim.style.opacity = '1';
-        dlgCard.style.transform = 'translate3d(0, 0, 0) scale(1)';
-        setTimeout(() => {
-          dlgScrim.style.transition = '';
-          dlgCard.style.transition = '';
-          cleanupPredictiveVisuals();
-        }, 225);
-      } else {
-        cleanupPredictiveVisuals();
-      }
-      return;
-    }
-
-    // Tab Predictive Back commit or cancel
-    if (commit) {
-      pb.committing = true;
-      const targetTab = pb.targetTab;
-      pageEl.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease';
-      pageEl.style.transform = `translate3d(${dir * 120}px, 0, 0) scale(0.82)`;
-      pageEl.style.opacity = '0';
-      pbUnderlayInner.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1)';
-      pbUnderlayInner.style.transform = 'translate3d(0, 0, 0) scale(1)';
-      pbUnderlayScrim.style.transition = 'opacity 0.18s ease';
-      pbUnderlayScrim.style.opacity = '0';
-      vibrate(10);
-
-      setTimeout(() => {
-        pageEl.style.opacity = '';
-        if (historyDepth > 0) {
-          historyDepth = Math.max(0, historyDepth - 1);
-          suppressPopCount += 1;
-          try { history.back(); } catch {}
-        }
-        if (navStack.length > 1) navStack.pop();
-        cleanupPredictiveVisuals();
-        animateToTab(targetTab, true, { fromPop: true, skipSlide: true });
-      }, 185);
-    } else {
-      pageEl.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.22s ease, box-shadow 0.22s ease';
-      pageEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
-      pageEl.style.borderRadius = '0px';
-      pageEl.style.boxShadow = 'none';
-      pbUnderlayInner.style.transition = 'transform 0.22s ease';
-      pbUnderlayInner.style.transform = `translate3d(${-dir * 20}px, 0, 0) scale(0.94)`;
-      pbUnderlayScrim.style.transition = 'opacity 0.22s ease';
-      pbUnderlayScrim.style.opacity = '0.38';
-      setTimeout(cleanupPredictiveVisuals, 230);
-    }
-  }
-
-  document.addEventListener('pointerup', finishPredictiveBack, { passive: true });
-  document.addEventListener('pointercancel', finishPredictiveBack, { passive: true });
 
   document.getElementById('rowResetAll').addEventListener('click', async () => {
     state.themeMode = 'system';
