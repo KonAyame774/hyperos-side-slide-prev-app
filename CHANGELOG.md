@@ -1,55 +1,35 @@
 # Changelog
 
-## v2.3.1
-
-### English
-- **True Android Native Predictive Back Support (`webroot/index.html`)**:
-  - Completely removed the custom JavaScript edge-swipe simulator (`pb-underlay` / `pb-edge-pill` / `pointerdown` edge interception) so all edge-back gestures are handled 100% natively by Android OS and Chromium.
-  - Kept top-level dock tabs (`Home` / `Tuning` / `Settings`) at History depth `0` (`webView.canGoBack() == false`) so Android's native OS predictive back animation (shrinking WebUI back to KernelSU / Home) works directly from any main tab.
-  - Fixed `history.pushState()` timing on sub-pages (`Theme` / `About`) and dialogs to run **before** DOM mutations so Chromium `BackForwardTransitions` captures accurate departing-page snapshots, and added `PopStateEvent.hasUAVisualTransition` detection to prevent duplicate slide animations.
-
-### 繁體中文
-- **修正為純 Android 原生預測性返回手勢支援（`webroot/index.html`）**：
-  - 徹底移除自製的 JavaScript 邊緣橫滑模擬（`pb-underlay`、`pb-edge-pill` 與邊緣手勢攔截），所有邊緣返回手勢改由 Android 系統與瀏覽器 100% 原生接管。
-  - 主分頁（首頁／調整／設定）維持歷史深度 `0`（`webView.canGoBack() == false`），在任一主分頁側滑皆可直接觸發 Android 原生系統級預測性返回動畫（退回 KernelSU / 桌面）。
-  - 修正進入子頁面（主題／關於）與彈窗時的 `history.pushState()` 時機（改在 DOM 更新**之前**執行，讓 Chromium `BackForwardTransitions` 正確擷取上一頁快照），並加入 `PopStateEvent.hasUAVisualTransition` 判斷避免重複播放過場動畫。
-
-### 简体中文
-- **修正为纯 Android 原生预测性返回手势支持（`webroot/index.html`）**：
-  - 彻底移除自制的 JavaScript 边缘横滑模拟（`pb-underlay`、`pb-edge-pill` 与边缘手势拦截），所有边缘返回手势改由 Android 系统与浏览器 100% 原生接管。
-  - 主分页（首页／调整／设置）维持历史深度 `0`（`webView.canGoBack() == false`），在任一主分页侧滑均可直接触发 Android 原生系统级预测性返回动画（退回 KernelSU / 桌面）。
-  - 修正进入子页面（主题／关于）与弹窗时的 `history.pushState()` 时机（改为在 DOM 更新**之前**执行，使 Chromium `BackForwardTransitions` 正确截取上一页快照），并加入 `PopStateEvent.hasUAVisualTransition` 判断避免重复播放过渡动画。
-
-## v2.3
+## v2.3.0
 
 ### English
 - **Redesigned MIUIX × WebGL2 Liquid Glass Offline WebUI (`webroot/index.html`)**:
   - Rebuilt non-dock UI to follow official `compose-miuix-ui/miuix` tokens (Dark/Light/System palettes, collapsing `TopAppBar`, `Card`, `Switch`, keypoint `Slider`, `TabRowWithContour`, `OverlayDialog`, and anchored HyperOS-style language dropdown).
-  - Added dual-layer **WebGL2 Liquid Glass floating bottom bar** (adapted from `Kyant0/AndroidLiquidGlass` & `KernelSU` parameters) featuring real-time convex SDF refraction, 7-band chromatic dispersion, 45° dual-peak specular rims, and damped spring drag-to-select (also supports smooth non-liquid slide-to-select when Liquid Glass is toggled off).
-  - Added **Predictive Back Gesture** support (History API stack synced for KernelSU WebView `webCanGoBack`, plus 120fps edge-swipe card preview), direction-aware opaque horizontal page transitions, a **Theme** sub-page (color mode, blur, floating dock, liquid glass & live refraction/dispersion sliders), and an **About** sub-page with open-source credits and license info.
-  - Displays live full system/runtime versions in KernelSU / APatch WebUI (`Zygisk Next <full version> · <full HyperOS incremental version>`, installed `module.prop` version, and device/Android release) via Root Shell, with silent switches (no intrusive toast on toggle), KernelSU edge-to-edge safe insets, and external browser launching for About links.
+  - Added dual-layer **WebGL2 Liquid Glass floating bottom bar** (adapted from `Kyant0/AndroidLiquidGlass` & `KernelSU` visual parameters) featuring real-time convex SDF refraction, 7-band chromatic dispersion, 45° dual-peak specular rims, and damped spring drag-to-select (also supports smooth non-liquid slide-to-select when Liquid Glass is toggled off).
+  - Added clean standard **History API native back navigation** (top-level tabs stay at depth 0 so Android/KernelSU native back exits directly; sub-pages `Theme`/`About` and modals push history before DOM mutation and honor `PopStateEvent.hasUAVisualTransition` with zero fake JS edge-swipe interception), direction-aware opaque horizontal page transitions, a **Theme** sub-page, and an **About** sub-page with open-source credits and license info.
+  - Displays live full system/runtime versions in KernelSU / APatch WebUI (`Zygisk Next <full version> · <full HyperOS incremental version>`, installed `module.prop` version, and device/Android release) via Root Shell, with silent switches, KernelSU edge-to-edge safe insets, and external browser launching for About links.
 - **Open-Source License & Compliance Cleanup**:
-  - Replaced `src/zygisk_next_api.h` with a minimal clean-room C ABI header (`src/zn_hyos_abi.h`, verified byte-identical struct layout).
+  - Replaced `src/zygisk_next_api.h` with a minimal clean-room C ABI header (`src/zn_hyos_abi.h`, verified bit-for-bit identical compiled `.so`).
   - Added `THIRD_PARTY_NOTICES.md` and `LICENSES/Apache-2.0.txt`, added SPDX/GPL-3.0 headers to source files, and bundled license notices directly into the flashable module ZIP.
 
 ### 繁體中文
 - **全新 MIUIX × WebGL2 液態玻璃離線 WebUI（`webroot/index.html`）**：
   - 全面對齊官方 `compose-miuix-ui/miuix` 設計規範（深色／淺色／跟隨系統色盤、滾動折疊大標題、卡片、開關、刻度滑桿、分段切換列、對話框與 HyperOS 風格錨定語言下拉選單）。
   - 新增雙層 **WebGL2 液態玻璃懸浮底部欄**（移植自 `Kyant0/AndroidLiquidGlass` 並參考 `KernelSU` 外層液態玻璃參數），支援即時 SDF 凸透鏡折射、7 段光譜色散、45° 雙峰鏡面邊緣高光與彈簧阻尼滑動選擇（關閉液態玻璃時亦支援流暢懸浮滑選）。
-  - 新增 **預測性返回手勢**（整合 History API 堆疊相容 KernelSU WebView `webCanGoBack`，支援邊緣橫滑預覽上一頁）、不透明頁面橫移轉場、獨立 **主題** 子頁面（色彩模式、模糊、懸浮底部欄、液態玻璃與折射／色散即時微調）及 **關於** 子頁面（專案資訊、開源授權與第三方致謝）。
+  - 採用標準 **History API 系統原生返回整合**（主分頁維持深度 0，直接交由 Android／KernelSU 系統原生返回退出；「主題／關於」子頁面與彈窗於 DOM 更新前寫入歷史並相容 `PopStateEvent.hasUAVisualTransition`，零假手勢攔截），搭配不透明頁面橫移轉場、獨立 **主題** 與 **關於** 子頁面。
   - 於 KernelSU / APatch WebUI 透過 Root Shell 即時讀取並顯示完整版本號（例如 `Zygisk Next` 完整版本與 `OS4.x` 完整版號、模組版本與機型／Android 版本），開關切換安靜無彈窗干擾，並支援 WebUI 安全邊距與外部瀏覽器開啟連結。
 - **開源授權與合規整理**：
-  - 將原本的 `src/zygisk_next_api.h` 替換為最小潔淨室 C ABI 宣告檔 `src/zn_hyos_abi.h`（已驗證 struct 記憶體佈局完全一致）。
+  - 將原本的 `src/zygisk_next_api.h` 替換為最小潔淨室 C ABI 宣告檔 `src/zn_hyos_abi.h`（已驗證編譯出的 `.so` 位元組完全一致）。
   - 補齊 `THIRD_PARTY_NOTICES.md`、`LICENSES/Apache-2.0.txt` 與各原始碼 SPDX / GPL-3.0 授權標頭，並於刷入用 ZIP 內一併附帶完整授權檔案。
 
 ### 简体中文
 - **全新 MIUIX × WebGL2 液态玻璃离线 WebUI（`webroot/index.html`）**：
   - 全面对齐官方 `compose-miuix-ui/miuix` 设计规范（深色／浅色／跟随系统色盘、滚动折叠大标题、卡片、开关、刻度滑杆、分段切换栏、对话框与 HyperOS 风格锚定语言下拉菜单）。
   - 新增双层 **WebGL2 液态玻璃悬浮底部栏**（移植自 `Kyant0/AndroidLiquidGlass` 并参考 `KernelSU` 外层液态玻璃参数），支持实时 SDF 凸透镜折射、7 段光谱色散、45° 双峰镜面边缘高光与弹簧阻尼滑动选择（关闭液态玻璃时同样支持流畅悬浮滑选）。
-  - 新增 **预测性返回手势**（整合 History API 返回栈兼容 KernelSU WebView `webCanGoBack`，支持边缘横滑预览上一页）、不透明页面横移转场、独立 **主题** 子页面（色彩模式、模糊、悬浮底部栏、液态玻璃与折射／色散实时微调）及 **关于** 子页面（项目信息、开源许可与第三方致谢）。
+  - 采用标准 **History API 系统原生返回整合**（主分页维持深度 0，直接交由 Android／KernelSU 系统原生返回退出；「主题／关于」子页面与弹窗在 DOM 更新前写入历史并兼容 `PopStateEvent.hasUAVisualTransition`，零假手势拦截），搭配不透明页面横移转场、独立 **主题** 与 **关于** 子页面。
   - 在 KernelSU / APatch WebUI 中通过 Root Shell 实时读取并显示完整版本号（例如 `Zygisk Next` 完整版本与 `OS4.x` 完整版号、模块版本与机型／Android 版本），开关切换静默无弹窗干扰，并支持 WebUI 安全边距与外部浏览器打开链接。
 - **开源许可与合规整理**：
-  - 将原本的 `src/zygisk_next_api.h` 替换为最小洁净室 C ABI 声明文件 `src/zn_hyos_abi.h`（已验证 struct 内存布局完全一致）。
+  - 将原本的 `src/zygisk_next_api.h` 替换为最小洁净室 C ABI 声明文件 `src/zn_hyos_abi.h`（已验证编译出的 `.so` 字节完全一致）。
   - 补齐 `THIRD_PARTY_NOTICES.md`、`LICENSES/Apache-2.0.txt` 与各源码 SPDX / GPL-3.0 许可标头，并在刷入用 ZIP 中一并附带完整许可文件。
 
 ## v2.2

@@ -1075,7 +1075,7 @@
         </div>
         <div class="row-body">
           <div class="row-title" data-i18n="infoMod">模組版本</div>
-          <div class="row-sub" id="infoModVal">v2.3.1 (231) · Side Slide Prev App</div>
+          <div class="row-sub" id="infoModVal">v2.3.0 (230) · Side Slide Prev App</div>
         </div>
       </div>
 
@@ -1319,17 +1319,6 @@
         </div>
         <button class="miuix-switch" id="swLiquid" role="switch" aria-checked="true" aria-label="Liquid Glass"></button>
       </div>
-
-      <div class="miuix-row clickable" data-toggle="predictiveBack">
-        <div class="row-ico">
-          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M13.5 8.5L10 12l3.5 3.5"/><line x1="10.5" y1="12" x2="16" y2="12"/></svg>
-        </div>
-        <div class="row-body">
-          <div class="row-title" data-i18n="optPredictiveBack">預測性返回手勢</div>
-          <div class="row-sub" data-i18n="optPredictiveBackSub">啟用 Android 原生返回堆疊支援（相容系統與瀏覽器預測性返回手勢）</div>
-        </div>
-        <button class="miuix-switch" id="swPredictiveBack" role="switch" aria-checked="true" aria-label="Predictive Back"></button>
-      </div>
     </div>
 
     <!-- Real-time Kyant0 Lens Shader Uniform Sliders -->
@@ -1481,7 +1470,7 @@
         </div>
         <div class="row-body">
           <div class="row-title">Side Slide Prev App</div>
-          <div class="row-sub" id="aboutModVer">v2.3.1 (231) · KonAyame774/hyperos-side-slide-prev-app</div>
+          <div class="row-sub" id="aboutModVer">v2.3.0 (230) · KonAyame774/hyperos-side-slide-prev-app</div>
         </div>
         <svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </a>
@@ -1702,7 +1691,6 @@
       optBlur: '模糊', optBlurSub: '啟用頂部及底部欄的模糊效果',
       optFloat: '懸浮底部欄', optFloatSub: '使用懸浮膠囊底部欄',
       optLiquid: '液態玻璃', optLiquidSub: '為懸浮底部欄啟用液態玻璃效果',
-      optPredictiveBack: '預測性返回手勢', optPredictiveBackSub: '啟用 Android 原生返回堆疊支援（相容系統與瀏覽器預測性返回手勢）',
       optRefract: '水滴折射強度', optRefractSub: '即時調整原版 Shader refractionHeight 與 refractionAmount',
       optDisp: '七色光譜色散', optDispSub: '即時調整原版 7 通道彩虹稜鏡色散（chromaticAberration）',
       setEnable: '啟用側滑停頓返回上個應用',
@@ -1777,7 +1765,6 @@
       optBlur: '模糊', optBlurSub: '启用顶部及底部栏的模糊效果',
       optFloat: '悬浮底部栏', optFloatSub: '使用悬浮胶囊底部栏',
       optLiquid: '液态玻璃', optLiquidSub: '为悬浮底部栏启用液态玻璃效果',
-      optPredictiveBack: '预测性返回手势', optPredictiveBackSub: '启用 Android 原生返回栈支持（兼容系统与浏览器预测性返回手势）',
       optRefract: '水滴折射强度', optRefractSub: '实时调整原版 Shader refractionHeight 与 refractionAmount',
       optDisp: '七色光谱色散', optDispSub: '实时调整原版 7 通道彩虹棱镜色散（chromaticAberration）',
       setEnable: '启用侧滑停顿返回上个应用',
@@ -1852,7 +1839,6 @@
       optBlur: 'Blur', optBlurSub: 'Enable top and bottom bar progressive blur',
       optFloat: 'Floating Bottom Bar', optFloatSub: 'Use floating capsule bottom bar',
       optLiquid: 'Liquid Glass', optLiquidSub: 'Enable Liquid Glass effect for the floating bottom bar',
-      optPredictiveBack: 'Predictive Back Gesture', optPredictiveBackSub: 'Sync browser history stack with Android native predictive back gesture',
       optRefract: 'Lens Refraction', optRefractSub: 'Live Kyant0 shader refractionHeight & refractionAmount',
       optDisp: '7-Band Dispersion', optDispSub: 'Live 7-channel prismatic chromatic aberration',
       setEnable: 'Enable QuickSwitchLastApp',
@@ -1907,7 +1893,6 @@
     blur: saved.blur !== undefined ? saved.blur : true,
     floating: saved.floating !== undefined ? saved.floating : true,
     liquid: saved.liquid !== undefined ? saved.liquid : true,
-    predictiveBack: saved.predictiveBack !== undefined ? saved.predictiveBack : true,
     haptic: saved.haptic !== undefined ? saved.haptic : true,
     refractPct: saved.refractPct !== undefined ? saved.refractPct : 100,
     dispPct: saved.dispPct !== undefined ? saved.dispPct : 100,
@@ -3539,16 +3524,7 @@
     document.getElementById('swBlur').setAttribute('aria-checked', String(state.blur));
     document.getElementById('swFloat').setAttribute('aria-checked', String(state.floating));
     document.getElementById('swLiquid').setAttribute('aria-checked', String(state.liquid));
-    document.getElementById('swPredictiveBack').setAttribute('aria-checked', String(state.predictiveBack));
     document.getElementById('swHaptic').setAttribute('aria-checked', String(state.haptic));
-    if (!state.predictiveBack) {
-      unwindHistoryToRoot(state.tab);
-    } else if (state.tab >= DOCK_COUNT && historyDepth === 0) {
-      const parentTab = state.lastDockTab < DOCK_COUNT ? state.lastDockTab : 2;
-      try { history.replaceState({ kind: 'tab', tab: parentTab, dialog: null, depth: 0 }, '', `#tab=${parentTab}`); } catch {}
-      navStack = [parentTab, state.tab];
-      pushHistoryState('tab', state.tab, null);
-    }
 
     const miniDock = document.getElementById('miniDock');
     miniDock.classList.toggle('flat', !state.floating);
@@ -3751,7 +3727,7 @@
   });
   document.getElementById('btnTopBack').addEventListener('click', () => {
     const target = getBackTargetTab() ?? 2;
-    if (historyDepth > 0 && state.predictiveBack) {
+    if (historyDepth > 0) {
       try { history.back(); } catch {
         navStack = [target];
         animateToTab(target, false, { fromPop: true });
@@ -3833,7 +3809,6 @@
   }
 
   function pushHistoryState(kind, tab, dialog = null) {
-    if (!state.predictiveBack) return;
     historyDepth += 1;
     const hash = dialog ? `#tab=${tab}&dlg=${dialog}` : `#tab=${tab}`;
     try { history.pushState({ kind, tab, dialog, depth: historyDepth }, '', hash); } catch {}
@@ -3862,7 +3837,6 @@
     }
     const parentTab = oldIdx < DOCK_COUNT ? oldIdx : state.lastDockTab;
     navStack = [parentTab, idx];
-    if (!state.predictiveBack) return;
     if (historyDepth === 0) {
       try { history.replaceState({ kind: 'tab', tab: parentTab, dialog: null, depth: 0 }, '', `#tab=${parentTab}`); } catch {}
     }
@@ -3921,7 +3895,7 @@
     el.classList.remove('open');
     if (key === 'lang' && rowLangEl) rowLangEl.classList.remove('dropdown-open');
     if (openDialogKey === key) openDialogKey = null;
-    if (!fromPop && state.predictiveBack && historyDepth > 0 && history.state && history.state.kind === 'dialog') {
+    if (!fromPop && historyDepth > 0 && history.state && history.state.kind === 'dialog') {
       historyDepth = Math.max(0, historyDepth - 1);
       suppressPopCount += 1;
       try { history.back(); } catch {}
@@ -3991,7 +3965,6 @@
     state.blur = true;
     state.floating = true;
     state.liquid = true;
-    state.predictiveBack = true;
     state.haptic = true;
     state.refractPct = 100;
     state.dispPct = 100;
