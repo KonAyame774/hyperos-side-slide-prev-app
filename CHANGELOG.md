@@ -1,5 +1,28 @@
 # Changelog
 
+## v2.4.0
+
+### English
+- **Toggleable Previous-App Icon Preview (v1.0 Classic Arrow Mode)**:
+  - Added `Settings.Global.side_slide_prev_app_show_icon` (`1` = show icon preview [default], `0` = hide icon preview), hot-reloaded live alongside the hold delay setting without rebooting or restarting the launcher (zero extra inline hooks).
+  - When disabled (`0`), skips background icon preloading, keeps the back-gesture teardrop bubble at stock unexpanded width, and draws the stock HyperOS white back arrow — restoring the clean v1.0 visual behavior while keeping customizable stepless hold delay and hook persistence.
+- **WebUI Integration (`webroot/index.html`)**:
+  - Added synchronized **Show Previous App Icon** switches in **Tuning → Quick Actions** and **Settings → Module & Interaction** (trilingual, silent toggle, synced with system `Settings.Global` on load/refresh and Reset All), plus matching stock-arrow preview mode in the Hold Feel Simulator.
+
+### 繁體中文
+- **新增「顯示上個應用程式圖示」即時開關（關閉後恢復 v1.0 原生箭頭模式）**：
+  - 新增 `Settings.Global.side_slide_prev_app_show_icon`（預設 `1` 開啟；設為 `0` 關閉），與停頓延遲設定一同每 250 ms 即時熱更新，**免重啟、下一次側滑立即生效**（不增加任何額外 inline hook）。
+  - 關閉後會跳過背景圖示預載、不展開返回氣泡寬度，並直接繪製系統原生白色返回箭頭，呈現與 v1.0 相同的簡潔外觀（同時保留無極延遲調整與 Hook 持久化保護）。
+- **WebUI 同步支援（`webroot/index.html`）**：
+  - 於 **調整 → 快速操作** 與 **設定 → 模組與互動** 同步加入三語「顯示上個應用程式圖示」開關（靜默切換無彈窗，啟動／重整自動讀取系統狀態，重設全部時恢復開啟），並於手感模擬測試區即時呈現對應外觀。
+
+### 简体中文
+- **新增「显示上一个应用图标」实时开关（关闭后恢复 v1.0 原生箭头模式）**：
+  - 新增 `Settings.Global.side_slide_prev_app_show_icon`（默认 `1` 开启；设为 `0` 关闭），与停顿延迟设置一同每 250 ms 实时热更新，**免重启、下一次侧滑立即生效**（不增加任何额外 inline hook）。
+  - 关闭后会跳过后台图标预载、不展开返回气泡宽度，并直接绘制系统原生白色返回箭头，呈现与 v1.0 相同的简洁外观（同时保留无极延迟调整与 Hook 持久化保护）。
+- **WebUI 同步支持（`webroot/index.html`）**：
+  - 在 **调整 → 快速操作** 与 **设置 → 模块与交互** 同步加入三语「显示上一个应用图标」开关（静默切换无弹窗，启动／刷新自动读取系统状态，重置全部时恢复开启），并在手感模拟测试区实时呈现对应外观。
+
 ## v2.3.0
 
 ### English

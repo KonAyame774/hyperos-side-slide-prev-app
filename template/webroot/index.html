@@ -702,6 +702,8 @@
   }
   .tester-stage.holding .tester-icon-pill { opacity: 0.72; transform: translateY(-50%) scale(0.82); }
   .tester-stage.triggered .tester-icon-pill { opacity: 1; transform: translateY(-50%) scale(1.06); background: #2AC25E; }
+  .tester-stage.no-icon.holding .tester-icon-pill,
+  .tester-stage.no-icon.triggered .tester-icon-pill { opacity: 0.92; transform: translateY(-50%) scale(0.95); background: transparent; }
   .tester-center { text-align: center; padding: 0 28px; pointer-events: none; }
   .tester-ms { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
   .tester-stage.triggered .tester-ms { color: var(--hero-ok-mark); }
@@ -1075,7 +1077,7 @@
         </div>
         <div class="row-body">
           <div class="row-title" data-i18n="infoMod">模組版本</div>
-          <div class="row-sub" id="infoModVal">v2.3.0 (230) · Side Slide Prev App</div>
+          <div class="row-sub" id="infoModVal">v2.4.0 (240) · Side Slide Prev App</div>
         </div>
       </div>
 
@@ -1150,6 +1152,17 @@
           <div class="row-sub" data-i18n="quickEnableSub">直接切換系統導航方式的側滑停頓呼叫目標</div>
         </div>
         <button class="miuix-switch" id="swQuickEnable" role="switch" aria-checked="true" aria-label="Enable"></button>
+      </div>
+
+      <div class="miuix-row clickable" data-toggle="showIcon">
+        <div class="row-ico">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="9.5" cy="9.5" r="1.5"/><path d="M21 15l-4.5-4.5a1.5 1.5 0 0 0-2.1 0L7 18"/></svg>
+        </div>
+        <div class="row-body">
+          <div class="row-title" data-i18n="quickShowIcon">顯示上個應用程式圖示</div>
+          <div class="row-sub" data-i18n="quickShowIconSub">停頓時於返回氣泡內顯示應用圖示；關閉後恢復 v1.0 原生箭頭樣式</div>
+        </div>
+        <button class="miuix-switch" id="swQuickShowIcon" role="switch" aria-checked="true" aria-label="Show Previous App Icon"></button>
       </div>
     </div>
 
@@ -1380,6 +1393,17 @@
         <button class="miuix-switch" id="swSetEnable" role="switch" aria-checked="true" aria-label="Enable Feature"></button>
       </div>
 
+      <div class="miuix-row clickable" data-toggle="showIcon">
+        <div class="row-ico">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="9.5" cy="9.5" r="1.5"/><path d="M21 15l-4.5-4.5a1.5 1.5 0 0 0-2.1 0L7 18"/></svg>
+        </div>
+        <div class="row-body">
+          <div class="row-title" data-i18n="setShowIcon">顯示上個應用程式圖示</div>
+          <div class="row-sub" data-i18n="setShowIconSub">寫入 Settings.Global side_slide_prev_app_show_icon（關閉後恢復 v1.0 原生箭頭）</div>
+        </div>
+        <button class="miuix-switch" id="swSetShowIcon" role="switch" aria-checked="true" aria-label="Show Previous App Icon"></button>
+      </div>
+
       <div class="miuix-row clickable" data-toggle="haptic">
         <div class="row-ico">
           <svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="2"/><line x1="3" y1="8" x2="3" y2="16"/><line x1="21" y1="8" x2="21" y2="16"/></svg>
@@ -1470,7 +1494,7 @@
         </div>
         <div class="row-body">
           <div class="row-title">Side Slide Prev App</div>
-          <div class="row-sub" id="aboutModVer">v2.3.0 (230) · KonAyame774/hyperos-side-slide-prev-app</div>
+          <div class="row-sub" id="aboutModVer">v2.4.0 (240) · KonAyame774/hyperos-side-slide-prev-app</div>
         </div>
         <svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </a>
@@ -1670,6 +1694,8 @@
       envPreview: '瀏覽器預覽模式（已啟用本機模擬儲存）',
       quickEnable: '側滑停頓返回上個應用程式',
       quickEnableSub: '直接切換系統導航方式的側滑停頓呼叫目標',
+      quickShowIcon: '顯示上個應用程式圖示',
+      quickShowIconSub: '停頓時於返回氣泡內顯示應用圖示；關閉後恢復 v1.0 原生箭頭樣式',
       homeTheme: '外觀與液態玻璃',
       homeThemeSub: '切換深淺主題、背景模糊、懸浮底部欄與 WebGL2 液態玻璃透鏡',
       delayTitle: '停頓觸發延遲',
@@ -1695,6 +1721,8 @@
       optDisp: '七色光譜色散', optDispSub: '即時調整原版 7 通道彩虹稜鏡色散（chromaticAberration）',
       setEnable: '啟用側滑停頓返回上個應用',
       setEnableSub: '寫入 Settings.Global SideSlideHold = QuickSwitchLastApp',
+      setShowIcon: '顯示上個應用程式圖示',
+      setShowIconSub: '寫入 Settings.Global side_slide_prev_app_show_icon（關閉後恢復 v1.0 原生箭頭）',
       setHaptic: '觸控震動回饋',
       setHapticSub: '切換分頁與拖曳液態水滴跨過分頁時提供細微震動',
       setLang: '介面語言', setLangSub: '選擇 WebUI 顯示語言',
@@ -1744,6 +1772,8 @@
       envPreview: '浏览器预览模式（已启用本地模拟存储）',
       quickEnable: '侧滑停顿返回上一个应用',
       quickEnableSub: '直接切换系统导航方式的侧滑停顿呼出目标',
+      quickShowIcon: '显示上一个应用图标',
+      quickShowIconSub: '停顿时在返回气泡内显示应用图标；关闭后恢复 v1.0 原生箭头样式',
       homeTheme: '外观与液态玻璃',
       homeThemeSub: '切换深浅主题、背景模糊、悬浮底部栏与 WebGL2 液态玻璃透镜',
       delayTitle: '停顿触发延迟',
@@ -1769,6 +1799,8 @@
       optDisp: '七色光谱色散', optDispSub: '实时调整原版 7 通道彩虹棱镜色散（chromaticAberration）',
       setEnable: '启用侧滑停顿返回上个应用',
       setEnableSub: '写入 Settings.Global SideSlideHold = QuickSwitchLastApp',
+      setShowIcon: '显示上一个应用图标',
+      setShowIconSub: '写入 Settings.Global side_slide_prev_app_show_icon（关闭后恢复 v1.0 原生箭头）',
       setHaptic: '触控震动反馈',
       setHapticSub: '切换分页与拖动液态水滴跨过分页时提供细微震动',
       setLang: '界面语言', setLangSub: '选择 WebUI 显示语言',
@@ -1818,6 +1850,8 @@
       envPreview: 'Browser Preview Mode (Local Storage Mock)',
       quickEnable: 'Switch to Previous App',
       quickEnableSub: 'Set system SideSlideHold target to QuickSwitchLastApp',
+      quickShowIcon: 'Show Previous App Icon',
+      quickShowIconSub: 'Preview previous app icon in the back bubble; disable for v1.0 stock arrow',
       homeTheme: 'Appearance & Liquid Glass',
       homeThemeSub: 'Dark/light theme, haze blur, floating bar, and WebGL2 Liquid Glass lens',
       delayTitle: 'Hold Trigger Delay',
@@ -1843,6 +1877,8 @@
       optDisp: '7-Band Dispersion', optDispSub: 'Live 7-channel prismatic chromatic aberration',
       setEnable: 'Enable QuickSwitchLastApp',
       setEnableSub: 'Writes Settings.Global SideSlideHold = QuickSwitchLastApp',
+      setShowIcon: 'Show Previous App Icon',
+      setShowIconSub: 'Writes Settings.Global side_slide_prev_app_show_icon (disable for v1.0 stock arrow)',
       setHaptic: 'Haptic Feedback',
       setHapticSub: 'Subtle vibration when switching tabs and sliding across icons',
       setLang: 'Language', setLangSub: 'Choose WebUI display language',
@@ -1898,6 +1934,7 @@
     dispPct: saved.dispPct !== undefined ? saved.dispPct : 100,
     delayMs: Number.isFinite(saved.delayMs) ? clamp(saved.delayMs, 50, 2000) : 250,
     enabled: saved.enabled !== undefined ? saved.enabled : true,
+    showIcon: saved.showIcon !== undefined ? saved.showIcon : true,
   };
 
   function persist() {
@@ -3504,6 +3541,14 @@
     vibrate(10);
   }
 
+  async function setShowIcon(next) {
+    state.showIcon = Boolean(next);
+    persist();
+    renderStatus();
+    await execRoot(`settings put global side_slide_prev_app_show_icon ${state.showIcon ? 1 : 0}`);
+    vibrate(10);
+  }
+
   function applyThemeAndVisuals() {
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const resolved = state.themeMode === 'system' ? (prefersDark ? 'dark' : 'light') : state.themeMode;
@@ -3618,6 +3663,10 @@
     document.getElementById('infoKeyVal').textContent = `SideSlideHold = ${state.enabled ? 'QuickSwitchLastApp' : 'SecurityCenterGlobalDock'}`;
     document.getElementById('swQuickEnable').setAttribute('aria-checked', String(state.enabled));
     document.getElementById('swSetEnable').setAttribute('aria-checked', String(state.enabled));
+    document.getElementById('swQuickShowIcon').setAttribute('aria-checked', String(state.showIcon));
+    document.getElementById('swSetShowIcon').setAttribute('aria-checked', String(state.showIcon));
+    const tsEl = document.getElementById('testerStage');
+    if (tsEl) tsEl.classList.toggle('no-icon', !state.showIcon);
     scheduleOuterGlassRender();
   }
 
@@ -3774,6 +3823,7 @@
     row.addEventListener('click', () => {
       const k = row.dataset.toggle;
       if (k === 'enabled') { setEnabled(!state.enabled); return; }
+      if (k === 'showIcon') { setShowIcon(!state.showIcon); return; }
       state[k] = !state[k];
       persist();
       applyThemeAndVisuals();
@@ -3969,6 +4019,7 @@
     state.refractPct = 100;
     state.dispPct = 100;
     await applyDelay(250, false);
+    await setShowIcon(true);
     applyThemeAndVisuals();
     showToast(I18N[state.lang].toastReset);
   });
@@ -3999,15 +4050,21 @@
       'printf "ZN=%s\\nZV=%s\\nOS=%s\\nMV=%s\\nMC=%s\\nDEV=%s\\nAND=%s\\n" "$ZN" "$ZV" "$OS" "$MV" "$MC" "$DEV" "$AND"'
     ].join('\n');
 
-    const [dRes, hRes, infoRes] = await Promise.all([
+    const [dRes, hRes, iRes, infoRes] = await Promise.all([
       execRoot('settings get global side_slide_prev_app_delay_ms'),
       execRoot('settings get global SideSlideHold'),
+      execRoot('settings get global side_slide_prev_app_show_icon'),
       execRoot(probeCmd),
     ]);
 
     const parsed = parseInt(dRes.stdout, 10);
     if (!Number.isNaN(parsed) && parsed >= 50 && parsed <= 2000) state.delayMs = parsed;
     if (hRes.stdout && hRes.stdout !== 'null') state.enabled = hRes.stdout === 'QuickSwitchLastApp';
+    if (iRes.stdout && iRes.stdout !== 'null') {
+      const sv = iRes.stdout.trim().toLowerCase();
+      if (sv === '0' || sv === 'false') state.showIcon = false;
+      else if (sv === '1' || sv === 'true') state.showIcon = true;
+    }
 
     if (infoRes && infoRes.stdout) {
       const kv = {};

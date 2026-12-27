@@ -48,6 +48,7 @@
 #define META_KEY_WAKEUP_VERSION "ShortcutKeyWakeUpVersion"
 #define MIN_SIDE_SLIDE_WAKEUP_VERSION 5
 #define SETTINGS_KEY_HOLD_DELAY "side_slide_prev_app_delay_ms"
+#define SETTINGS_KEY_SHOW_ICON "side_slide_prev_app_show_icon"
 #define DEFAULT_HOLD_DELAY_MS 250
 #define MIN_HOLD_DELAY_MS 50
 #define MAX_HOLD_DELAY_MS 2000
@@ -574,6 +575,7 @@ static _Atomic(bool) g_cap_bypassed_xiaoai = false;
 static _Atomic(bool) g_logged_bypass_sc = false;
 static _Atomic(bool) g_logged_bypass_xiaoai = false;
 static _Atomic(int32_t) g_hold_delay_ms = DEFAULT_HOLD_DELAY_MS;
+static _Atomic(bool) g_show_app_icon = true;
 static _Atomic(int64_t) g_last_delay_poll_ms = 0;
 static _Atomic(int32_t) g_pause_off_cache = -1;
 
@@ -4854,6 +4856,35 @@ static bool parse_hold_delay_ms(const uint8_t *data, size_t len, int32_t *out_ms
     return true;
 }
 
+static bool parse_bool_setting(const uint8_t *data, size_t len, bool default_val) {
+    if (data == NULL || len == 0) {
+        return default_val;
+    }
+    size_t start = 0;
+    size_t end = len;
+    while (start < end && (data[start] == ' ' || data[start] == '\t' ||
+                           data[start] == '\r' || data[start] == '\n')) {
+        start++;
+    }
+    while (end > start && (data[end - 1] == ' ' || data[end - 1] == '\t' ||
+                           data[end - 1] == '\r' || data[end - 1] == '\n')) {
+        end--;
+    }
+    size_t n = end - start;
+    if (n == 0) {
+        return default_val;
+    }
+    if ((n == 1 && data[start] == '0') ||
+        bytes_eq_cstr(data + start, n, "false")) {
+        return false;
+    }
+    if ((n == 1 && data[start] == '1') ||
+        bytes_eq_cstr(data + start, n, "true")) {
+        return true;
+    }
+    return default_val;
+}
+
 static void maybe_refresh_hold_delay_with_cr(void *cr) {
     if (cr == NULL || orig_settings_global_get_string == NULL) {
         return;
@@ -4880,6 +4911,22 @@ static void maybe_refresh_hold_delay_with_cr(void *cr) {
     if (prev != next_ms) {
         LOGI("hold delay updated: %dms -> %dms (fallback=%dms)",
              prev, next_ms, next_ms + HOLD_FALLBACK_EXTRA_MS);
+    }
+
+    struct RResRStr ires = orig_settings_global_get_string(
+        cr, SETTINGS_KEY_SHOW_ICON, sizeof(SETTINGS_KEY_SHOW_ICON) - 1);
+    bool next_show_icon = true;
+    if (ires.tag == 0) {
+        next_show_icon = parse_bool_setting(ires.str.data, ires.str.len, true);
+    }
+    drop_rvec_like(&ires.str, ires.str.vtable);
+    bool prev_show_icon = atomic_exchange(&g_show_app_icon, next_show_icon);
+    if (prev_show_icon != next_show_icon) {
+        if (!next_show_icon) {
+            reset_morph_immediate();
+        }
+        LOGI("show app icon updated: %d -> %d",
+             prev_show_icon ? 1 : 0, next_show_icon ? 1 : 0);
     }
 }
 
@@ -4944,15 +4991,23 @@ static uint8_t my_start_voice_service(const char *func_ptr,
     if (bytes_eq_cstr((const uint8_t *)action_ptr, action_len, "start")) {
         atomic_store(&g_pause_ts_ms, now_monotonic_ms());
         atomic_store(&g_pending_switch, true);
-        set_morph_target(true);
-        perform_haptic_feedback();
-        pthread_mutex_lock(&g_icon_lock);
-        bool need_preload = !g_active_icon_ready;
-        pthread_mutex_unlock(&g_icon_lock);
-        if (need_preload) {
-            request_worker_flags(WORKER_FLAG_PRELOAD);
+        bool show_icon = atomic_load(&g_show_app_icon);
+        if (show_icon) {
+            set_morph_target(true);
+        } else {
+            reset_morph_immediate();
         }
-        LOGI("hold start intercepted (func='%.*s')", (int)func_len, func_ptr ? func_ptr : "");
+        perform_haptic_feedback();
+        if (show_icon) {
+            pthread_mutex_lock(&g_icon_lock);
+            bool need_preload = !g_active_icon_ready;
+            pthread_mutex_unlock(&g_icon_lock);
+            if (need_preload) {
+                request_worker_flags(WORKER_FLAG_PRELOAD);
+            }
+        }
+        LOGI("hold start intercepted (func='%.*s' icon=%d)",
+             (int)func_len, func_ptr ? func_ptr : "", show_icon ? 1 : 0);
         return 1;
     }
 
@@ -5056,7 +5111,9 @@ static void ensure_render_paints(void) {
 static void my_on_swipe_start(void *self, const float *xy, uint8_t side) {
     if (atomic_load(&g_quick_switch_mode)) {
         reset_morph_immediate();
-        request_worker_flags(WORKER_FLAG_PRELOAD);
+        if (atomic_load(&g_show_app_icon)) {
+            request_worker_flags(WORKER_FLAG_PRELOAD);
+        }
     }
     orig_on_swipe_start(self, xy, side);
 }
@@ -5094,7 +5151,7 @@ static void my_calculate_positions(struct ArrowPositions *out,
                                    const void *anim_state,
                                    float bg_width,
                                    float arrow_width) {
-    if (atomic_load(&g_quick_switch_mode)) {
+    if (atomic_load(&g_quick_switch_mode) && atomic_load(&g_show_app_icon)) {
         float t = get_morph_progress();
         if (t > 0.005f) {
             bg_width *= (1.0f + 0.30f * t);
@@ -5145,8 +5202,8 @@ static void draw_prev_app_icon_or_fallback(void *self,
                                            const struct ArrowPositions *pos,
                                            const struct ArrowAnimArg *anim,
                                            fn_arrow_proxy_draw_t orig_draw) {
-    if (!atomic_load(&g_quick_switch_mode) || arrow_view == NULL || canvas == NULL ||
-        pos == NULL || anim == NULL) {
+    if (!atomic_load(&g_quick_switch_mode) || !atomic_load(&g_show_app_icon) ||
+        arrow_view == NULL || canvas == NULL || pos == NULL || anim == NULL) {
         orig_draw(self, arrow_view, canvas, pos, anim);
         return;
     }
